@@ -7,21 +7,21 @@
 
 **公開URL: https://cb.fukupro.club** （ConoHa VPS / Docker Compose / Caddy）
 
-- 仕様の正: [`docs/spec-v2.2.md`](docs/spec-v2.2.md)
-- API仕様: [`docs/api-spec.md`](docs/api-spec.md)
-- ER図: [`docs/er.md`](docs/er.md)
-- 作業手順: [`docs/instructions.md`](docs/instructions.md)
+- 仕様の正: [`docs/design/spec-v2.2.md`](docs/design/spec-v2.2.md)
+- API仕様: [`docs/design/api-spec.md`](docs/design/api-spec.md)
+- ER図: [`docs/design/er.md`](docs/design/er.md)
+- 作業手順: [`docs/workflow/instructions.md`](docs/workflow/instructions.md)
 - 開発規約: [`CLAUDE.md`](CLAUDE.md)
-- 運用手順: [`docs/runbook.md`](docs/runbook.md)
+- 運用手順: [`docs/operations/runbook.md`](docs/operations/runbook.md)
 - 画面構造: [`wireframes/`](wireframes/)
 
 ## この実装で説明できること
 
 | 論点 | どこを見るか |
 |---|---|
-| **注目スコアの設計** — なぜ参加者数の絶対値を使わないか | `backend/app/models/event.rb`、`spec-v2.2.md` §3 |
+| **注目スコアの設計** — なぜ参加者数の絶対値を使わないか | `backend/app/models/event.rb`、`docs/design/spec-v2.2.md` §3 |
 | **認可をAPIレスポンスで行う** — フロントで隠さない | `backend/app/serializers/event_serializer.rb` |
-| **運用ルールをDB制約で表現する** — ピン留めは全体で1件 | `docs/er.md`、`backend/db/migrate/*_create_events.rb` |
+| **運用ルールをDB制約で表現する** — ピン留めは全体で1件 | `docs/design/er.md`、`backend/db/migrate/*_create_events.rb` |
 | **N+1を作らない** — includes とスコープ付き関連 | `backend/app/models/event.rb` の `active_event_participations` |
 | **トークン認証の運用設計** — 漏れた端末だけ止められる | `backend/app/controllers/api/signages_controller.rb` |
 
@@ -140,7 +140,7 @@ feat/xxx ──PR──> develop ──PR(マージコミット)──> main ─
 |---|---|
 | デプロイの中身 | [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) |
 | 本番の構成 | [`docker-compose.prod.yml`](docker-compose.prod.yml) |
-| **運用手順（初回デプロイ・バックアップ・復元・障害時）** | [`docs/runbook.md`](docs/runbook.md) |
+| **運用手順（初回デプロイ・バックアップ・復元・障害時）** | [`docs/operations/runbook.md`](docs/operations/runbook.md) |
 
 HTTPS は Caddy が Let's Encrypt から自動取得・自動更新します。設定は `.env.production` の
 `SITE_ADDRESS` にドメイン名を書く1行だけです。
@@ -182,7 +182,7 @@ docker compose exec backend bin/rails runner 'Event.recalculate_spotlight_scores
 `ops/crontab.example` から `ops/spotlight.sh` を叩いています。
 時刻を変えるときは両方を直してください。
 
-スコアの計算式は `docs/spec-v2.2.md` §3 にあります。
+スコアの計算式は `docs/design/spec-v2.2.md` §3 にあります。
 「開催の近さ × 直近3日の勢い」で、参加者数の絶対値は使いません。
 
 ## よく使うコマンド
@@ -221,4 +221,4 @@ docker compose exec backend bin/rails db:seed
 イベント4件のうち1件は終了済み（`status: completed`）です。`GET /api/events` は
 既定で募集中のみを返すため、**画面に並ぶのは3件**になります（`?status=completed` で終了分を確認できます）。
 
-イベントの開催日は **3日後 / 8日後 / 20日後 / 10日前** に散らしてあります。注目スコア（`docs/spec-v2.2.md` §3）は「開催の近さ」で大きく変わるため、動作確認にはこのばらつきが要ります。
+イベントの開催日は **3日後 / 8日後 / 20日後 / 10日前** に散らしてあります。注目スコア（`docs/design/spec-v2.2.md` §3）は「開催の近さ」で大きく変わるため、動作確認にはこのばらつきが要ります。
