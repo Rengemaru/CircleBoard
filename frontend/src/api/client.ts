@@ -1,7 +1,7 @@
 // APIを叩く唯一の入口。fetch の薄いラッパー。
 //
 // credentials: "include" が必須。認証はサーバー側セッション + HttpOnly Cookie で行い、
-// トークンを JS から触れる場所に置かないため(CLAUDE.md §4)。
+// トークンを JS から触れる場所に置かないため(AGENTS.md §4)。
 // **本番は空文字にして相対パスで出す。** フロントとAPIは同じオリジンで、
 // /api/* は Caddy が backend へ渡す(spec-v2.2.md §7.3)。backend の 3000 番は
 // ホストに公開していないので、絶対URLを組み立てると必ず届かない。

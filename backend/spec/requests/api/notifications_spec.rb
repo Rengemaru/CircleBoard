@@ -2,7 +2,7 @@ require "rails_helper"
 
 # アプリ内通知(Issue #292)。**自分が判断すべきことだけ**が返ること。
 #
-# 誰に何を見せるかはAPIで決める(CLAUDE.md §3-2)。画面で絞るのではないので、
+# 誰に何を見せるかはAPIで決める(AGENTS.md §3-2)。画面で絞るのではないので、
 # 直接叩いて他人の申請が見えないことをここで確かめる。
 RSpec.describe "アプリ内通知", type: :request do
   let(:owner) { create(:user) }
@@ -127,7 +127,7 @@ RSpec.describe "アプリ内通知", type: :request do
     expect(response.parsed_body["items"].map { _1["id"] }).to eq([ old_one.id, new_one.id ])
   end
 
-  # 件数が増えても発行するクエリを増やさない(CLAUDE.md §3-3)
+  # 件数が増えても発行するクエリを増やさない(AGENTS.md §3-3)
   it "件数が増えてもクエリ数が変わらない" do
     request_withdrawal(project, member)
     sign_in(owner)

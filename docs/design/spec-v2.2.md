@@ -16,7 +16,7 @@
 | **`spec-v2.2.md`（本書）** | **設計判断の正。**DBスキーマ・計算式・アクセス制御・デプロイ構成 | `docs/` |
 | `api-spec.md` | APIエンドポイント一覧、リクエスト/レスポンス形式、認可の早見表 | `docs/` |
 | `instructions.md` | Claude Code へのPhase別作業指示。1タスクずつ渡して使う | `docs/` |
-| `CLAUDE.md` | Claude Code が毎回読むコーディング規約 | リポジトリ直下 |
+| `AGENTS.md` | Claude Code が毎回読むコーディング規約 | リポジトリ直下 |
 | `wireframe-member.html` | メンバー画面8枚 | `wireframes/` |
 | `wireframe-admin.html` | 管理者画面3枚 | `wireframes/` |
 | `wireframe-signage.html` | サイネージ4パターン（0/1/2/3〜4件） | `wireframes/` |
@@ -71,7 +71,7 @@
 |---|---|---|---|---|
 | 1 | `users.suspended_at` | 0.2-5 で「作らない」 | **追加する**（2026-08-20） | `wireframe-admin-ver2.html` ② がアカウント停止を要求。0.3 の基準どおり「必要になったので今入れる」ケースであり、基準を破ってはいない |
 | 2 | 管理者画面の枚数 | 0.2-10 で「3画面」 | **7画面**（`wireframe-admin-ver2.html`） | オーナーがワイヤーフレームを差し替え。着手順は `docs/instructions.md` Phase 7 |
-| 3 | UIコンポーネントライブラリ | `CLAUDE.md` §1 で「採用しない（提案も不要）」 | **`smarthr-ui` を採用する**（2026-09-09） | オーナー判断。併せて Tailwind を v4 から v3.4 に降格する（`smarthr-ui` が `tailwindcss@^3.4` に依存するため）。手順は `docs/instructions.md` Phase 8 |
+| 3 | UIコンポーネントライブラリ | `AGENTS.md` §1 で「採用しない（提案も不要）」 | **`smarthr-ui` を採用する**（2026-09-09） | オーナー判断。併せて Tailwind を v4 から v3.4 に降格する（`smarthr-ui` が `tailwindcss@^3.4` に依存するため）。手順は `docs/instructions.md` Phase 8 |
 
 **`is_active_override` は引き続き作りません。** 停止は `suspended_at` の有無だけで表せます。
 真偽値と時刻の2本を持つと「フラグは立っているが時刻が無い」状態が作れてしまいます。
@@ -1099,7 +1099,7 @@ v2.1で提案したBasic認証による限定公開期間は**不採用**（オ�
 
 `wireframe-admin-ver2.html` ⑦ の編集画面は**作らない。** `frontend/src/pages/LegalPage.tsx` を直接直す運用にする。
 
-書き換えるのは年1回程度で、そのためにテーブルと編集画面と改版履歴を足すのは割に合わない。CLAUDE.md §10 が「利用規約は静的ページの表示のみ」としているのとも一致する。ワイヤーフレーム ⑦ との差分として記録する。
+書き換えるのは年1回程度で、そのためにテーブルと編集画面と改版履歴を足すのは割に合わない。AGENTS.md §10 が「利用規約は静的ページの表示のみ」としているのとも一致する。ワイヤーフレーム ⑦ との差分として記録する。
 
 ---
 
@@ -1111,7 +1111,7 @@ v2.1で提案したBasic認証による限定公開期間は**不採用**（オ�
 | v2.0 | 2026-05-12 | MVP機能を64→32に半減、Terraform/CI削除 |
 | v2.1 | 2026-08-19 | ER図・DBスキーマ確定、organizers不採用、中間テーブル追加、注目スコア式を1本化、サイネージ仕様確定、WBS詳細化 |
 | **v2.2** | **2026-08-19** | **ConoHa VPS 2GB へのデプロイに方針変更。デプロイ設計章（§7）とAPI公開範囲設計章（§4）を新設。CD採用、企画者名の未ログイン非表示、Caddy採用。総工数 18日 → 23.5日** |
-| v2.2 付随 | 2026-08-19 | `api-spec.md` / `instructions.md` / `CLAUDE.md` / ワイヤーフレーム3点（member / admin / signage）を新規作成。旧ワイヤーフレームは破棄 |
+| v2.2 付随 | 2026-08-19 | `api-spec.md` / `instructions.md` / `AGENTS.md` / ワイヤーフレーム3点（member / admin / signage）を新規作成。旧ワイヤーフレームは破棄 |
 | v2.2 付随 | 2026-09-10 | §9 の未決定事項のうち 2（noindex）・3（rswag）を決定。FAQ・利用規約の保存先も決定（静的のまま） |
 | v2.3 | 2026-09-11 | §5.3 を改訂。視認距離を2.5mに確定し最小フォントを38pxへ、補助色と罫線をコントラスト基準まで引き上げ、サイネージ専用フォントを明記。3〜4件表示のタグを廃止。根拠は `docs/spec-signage-style-v2.md` |
 

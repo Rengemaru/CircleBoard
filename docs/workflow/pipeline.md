@@ -159,7 +159,7 @@ gh api -X PUT repos/Rengemaru/CircleBoard/branches/main/protection \
 JSON
 ```
 
-これで `CLAUDE.md` §5「main への直接コミット禁止」が初めて仕組みで担保されます。
+これで `AGENTS.md` §5「main への直接コミット禁止」が初めて仕組みで担保されます。
 
 ---
 
@@ -225,7 +225,7 @@ JSON
 
 - [ ] `claude/issue-<n>-<slug>` ブランチができる
 - [ ] rspec / rubocop / lint / typecheck が CI 上で実際に走っている
-- [ ] PR 本文に `Closes #<n>` と `CLAUDE.md` §7 の5項目がある
+- [ ] PR 本文に `Closes #<n>` と `AGENTS.md` §7 の5項目がある
 - [ ] **その PR が `claude-review.yml` を起動する**
 
 最後の1つが**このパイプラインで一番壊れやすいところ**です。実装担当が
@@ -264,7 +264,7 @@ Settings → Secrets and variables → Actions → Variables で
 - **fork からの PR では動きません。** public リポジトリでは fork の PR に
   Secrets が渡らないためです。仕様として受け入れています
 - **`pull_request_target` は使っていません。** インジェクションの面が広がるためです
-- Claude が作る PR で `.github/`、`.claude/`、`CLAUDE.md` を変更すると
+- Claude が作る PR で `.github/`、`.claude/`、`AGENTS.md` を変更すると
   セキュリティレビューが critical を出します。パイプライン自身を変えるときは、
   人間が自分でブランチを切ってください
 - `allowed_bots` に `*` は使いません。public リポジトリでは、誰が作った

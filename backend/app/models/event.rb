@@ -80,7 +80,7 @@ class Event < ApplicationRecord
   #
   # 1件につきCOUNTが1本飛ぶが、日次のバッチであり件数も部内の企画数なので
   # そのままにしている。まとめて集計する書き方より、計算式が1箇所に
-  # 収まっている方が読んで分かる(CLAUDE.md §0)。
+  # 収まっている方が読んで分かる(AGENTS.md §0)。
   def self.recalculate_spotlight_scores
     active.find_each do |event|
       event.update_column(:spotlight_score, event.calculate_spotlight_score)

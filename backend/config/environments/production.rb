@@ -30,7 +30,7 @@ Rails.application.configure do
   # config.action_dispatch.x_sendfile_header = "X-Accel-Redirect" # for NGINX
 
   # Store uploaded files on the local file system (see config/storage.yml for options).
-  # Active Storage は使わない(CLAUDE.md §1)ので設定も持たない
+  # Active Storage は使わない(AGENTS.md §1)ので設定も持たない
 
   # Mount Action Cable outside main process or domain.
   # config.action_cable.mount_path = nil
@@ -91,7 +91,7 @@ Rails.application.configure do
   config.active_record.attributes_for_inspect = [ :id ]
 
   # Host ヘッダを詐称したアクセスを弾く(DNSリバインディング対策)。
-  # 値は環境変数で渡す(CLAUDE.md §3-5)。ドメインを取る前は IP、取った後は
+  # 値は環境変数で渡す(AGENTS.md §3-5)。ドメインを取る前は IP、取った後は
   # ドメイン名を入れる。複数書くときはカンマ区切り。
   #
   # 空のときは検査しない。Rails の本番既定がそうなっているので、

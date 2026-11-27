@@ -32,7 +32,7 @@ Rails.application.configure do
   config.action_controller.allow_forgery_protection = false
 
   # Store uploaded files on the local file system in a temporary directory.
-  # Active Storage は使わない(CLAUDE.md §1)ので設定も持たない
+  # Active Storage は使わない(AGENTS.md §1)ので設定も持たない
 
   # Disable caching for Action Mailer templates even if Action Controller
   # caching is enabled.

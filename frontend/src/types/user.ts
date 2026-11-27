@@ -1,5 +1,5 @@
 // プロフィール(docs/api-spec.md §4.5)。JSONキーは snake_case のまま扱う
-// (CLAUDE.md §4)。
+// (AGENTS.md §4)。
 import type { Tag } from "./event";
 
 export type ProfileLink = {

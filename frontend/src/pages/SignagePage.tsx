@@ -423,7 +423,7 @@ function EventCard({ event, density }: { event: SignageEvent; density: Density }
           {event.pinned && (
             // 見出しが「注目イベント」なので、バッジまで「注目」だと
             // 4件全部が注目なのに1件だけ注目と付く形になり、何が違うのか伝わらない。
-            // 語は CLAUDE.md §9 の用語表と /events・/ に揃える(Issue #70)
+            // 語は AGENTS.md §9 の用語表と /events・/ に揃える(Issue #70)
             <span
               className="rounded bg-[#fcd34d] px-2 py-0.5 font-bold text-[#0f0f15]"
               style={{ fontSize: MIN_FONT_SIZE, lineHeight: CARD_LINE_HEIGHT }}
@@ -576,7 +576,7 @@ function EmptyState() {
 }
 
 // timeZone を明示する。省くと部室の端末の設定に依存し、ずれていても
-// 誰も操作しないので現地で直されない(CLAUDE.md §4「時刻はタイムゾーン付きで扱う」)
+// 誰も操作しないので現地で直されない(AGENTS.md §4「時刻はタイムゾーン付きで扱う」)
 const SIGNAGE_TIME_ZONE = "Asia/Tokyo";
 
 function formatClock(now: Date): string {

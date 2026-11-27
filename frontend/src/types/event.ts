@@ -1,4 +1,4 @@
-// APIレスポンスの型。JSONキーは snake_case のまま扱う(CLAUDE.md §4)。
+// APIレスポンスの型。JSONキーは snake_case のまま扱う(AGENTS.md §4)。
 // フロントで camelCase に変換しない。変換層を挟むと、APIの実物と
 // 画面のコードを突き合わせるときに毎回頭の中で読み替えが要る。
 

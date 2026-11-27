@@ -2,7 +2,7 @@ require "rails_helper"
 
 # プロフィールの参照(docs/api-spec.md §4.5)。
 # 未ログインに漏れないことと、他人のメールアドレスが出ないことを見る
-# (spec-v2.2.md §4.1、CLAUDE.md §3-2)。
+# (spec-v2.2.md §4.1、AGENTS.md §3-2)。
 RSpec.describe "Api::Users", type: :request do
   let(:me) { create(:user, department: "情報工学科", bio: "テスト") }
   let(:other) { create(:user) }

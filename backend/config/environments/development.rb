@@ -29,7 +29,7 @@ Rails.application.configure do
   end
 
   # Store uploaded files on the local file system (see config/storage.yml for options).
-  # Active Storage は使わない(CLAUDE.md §1)ので設定も持たない
+  # Active Storage は使わない(AGENTS.md §1)ので設定も持たない
 
   # Don't care if the mailer can't send.
 

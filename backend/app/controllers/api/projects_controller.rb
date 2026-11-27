@@ -11,7 +11,7 @@ module Api
     before_action :require_owner_or_admin, only: [ :update, :destroy ]
 
     def index
-      # includes はN+1対策。1件ずつ関連を引きに行かせない(CLAUDE.md §3-3)
+      # includes はN+1対策。1件ずつ関連を引きに行かせない(AGENTS.md §3-3)
       projects = Project.active.includes(:tags, :owner, active_project_participations: :user)
       projects = filter_by_status(projects)
       projects = filter_by_tag(projects)

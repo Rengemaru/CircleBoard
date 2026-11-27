@@ -22,7 +22,7 @@ import type { ProjectSummary } from "../types/project";
 // 企画作成(wireframes/wireframe-member.html ⑥)。要ログイン。
 //
 // イベントとプロジェクトは別のリソースなので、最初にどちらを作るか選ばせる。
-// 用語の区別は CLAUDE.md §9 のとおり:
+// 用語の区別は AGENTS.md §9 のとおり:
 //   イベント   … 単発。楽しむ・学ぶ。未ログインでも閲覧可能
 //   プロジェクト … 継続的にコミットして成果物を作る。ログイン必須
 type Kind = "event" | "project";

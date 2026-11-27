@@ -1,9 +1,9 @@
-# 素のRubyクラス。gemは使わない(CLAUDE.md §4)。
+# 素のRubyクラス。gemは使わない(AGENTS.md §4)。
 #
 # プロジェクトはイベントと違い、一覧・詳細ともログイン必須(docs/api-spec.md §3)。
 # そのため owner は常に返る。それでも EventSerializer と同じく
 # current_user を受け取る形にしてあるのは、出し分けが必要になったときに
-# ここ1箇所だけを見ればよい状態を保つため(CLAUDE.md §3-2)。
+# ここ1箇所だけを見ればよい状態を保つため(AGENTS.md §3-2)。
 #
 class ProjectSerializer
   def initialize(project, current_user: nil, signage: false)
@@ -33,7 +33,7 @@ class ProjectSerializer
     # 通常のAPIはログイン必須なので nil にならないが、サイネージが
     # current_user: nil で通る(docs/api-spec.md §5)。
     # EventSerializer と同じ形にしておくことで、サイネージ専用の
-    # シリアライザを作らずに済む(CLAUDE.md §3-2)
+    # シリアライザを作らずに済む(AGENTS.md §3-2)
     return base unless signed_in?
 
     base.merge(
@@ -66,7 +66,7 @@ class ProjectSerializer
   def signed_in? = @current_user.present?
 
   # 捌けるのは owner 本人と管理者だけなので、それ以外には**キーごと返さない**。
-  # 「誰が抜けたがっているか」は他の参加者に見せる情報ではない(CLAUDE.md §3-2)
+  # 「誰が抜けたがっているか」は他の参加者に見せる情報ではない(AGENTS.md §3-2)
   def withdrawal_requests_json
     return {} unless owner_or_admin?
 

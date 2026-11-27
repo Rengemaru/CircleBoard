@@ -8,7 +8,7 @@ import { useCurrentUser } from "../hooks/useCurrentUser";
 // よくある質問・利用規約(wireframes/wireframe-member.html ⑧)。ゲスト可。
 //
 // 静的ページとして実装する。DBもCMSも作らない。内容の更新はコード変更 +
-// デプロイで行う。同意フローは作らない、表示のみ(CLAUDE.md §10)。
+// デプロイで行う。同意フローは作らない、表示のみ(AGENTS.md §10)。
 export function LegalPage() {
   const session = useCurrentUser();
 

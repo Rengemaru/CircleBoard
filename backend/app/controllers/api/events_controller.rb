@@ -8,7 +8,7 @@ module Api
     before_action :require_owner_or_admin, only: [ :update, :destroy ]
 
     def index
-      # includes はN+1対策。1件ずつ関連を引きに行かせない(CLAUDE.md §3-3)
+      # includes はN+1対策。1件ずつ関連を引きに行かせない(AGENTS.md §3-3)
       events = Event.active.includes(:tags, :owner, :active_event_participations)
       events = filter_by_status(events)
       events = filter_by_tag(events)
@@ -79,7 +79,7 @@ module Api
 
     # 既定は募集中のみ。終了イベントは表示しない
     # (wireframes/wireframe-member.html 画面② / docs/api-spec.md §2)。
-    # 「過去の企画」セクションは MVP 対象外(CLAUDE.md §10)。
+    # 「過去の企画」セクションは MVP 対象外(AGENTS.md §10)。
     # 未知の値を渡されたら既定に戻す。エラーにしないのは、URLを手で編集された
     # だけで画面が壊れるのを避けるため。
     #

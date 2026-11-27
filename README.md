@@ -11,7 +11,7 @@
 - API仕様: [`docs/design/api-spec.md`](docs/design/api-spec.md)
 - ER図: [`docs/design/er.md`](docs/design/er.md)
 - 作業手順: [`docs/workflow/instructions.md`](docs/workflow/instructions.md)
-- 開発規約: [`CLAUDE.md`](CLAUDE.md)
+- 開発規約: [`AGENTS.md`](AGENTS.md)
 - 運用手順: [`docs/operations/runbook.md`](docs/operations/runbook.md)
 - 画面構造: [`wireframes/`](wireframes/)
 
@@ -162,7 +162,7 @@ docker compose exec frontend npm run format        # Prettier
 テストカバレッジは `rspec` 実行時に SimpleCov が計測し、`backend/coverage/index.html` に出ます。
 **現時点では計測するだけで、閾値でCIを落とす設定にはしていません。**
 
-テストは網羅的には書きません。優先順位は `CLAUDE.md` §6 のとおりで、
+テストは網羅的には書きません。優先順位は `AGENTS.md` §6 のとおりで、
 `Event#calculate_spotlight_score`（Phase 3 / T3-1）を最も厚く書きます。
 
 ## 注目スコアの日次更新

@@ -9,7 +9,7 @@ import type { ProjectSummary } from "../types/project";
 // マイページの「自分の企画」(docs/spec-my-page.md §4.1)。
 //
 // イベントとプロジェクトを1つの表に混ぜず、種類ごとに並べる。
-// 用語の区別(CLAUDE.md §9)がこの画面でも意味を持つ。単発のイベントには
+// 用語の区別(AGENTS.md §9)がこの画面でも意味を持つ。単発のイベントには
 // 開催日があり、継続するプロジェクトには無い。混ぜると日付欄が半分空く。
 //
 // 種類は Chip、状態は Badge。1つのオブジェクトに StatusLabel を

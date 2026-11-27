@@ -1,4 +1,4 @@
-# CLAUDE.md — CircleBoard
+# AGENTS.md — CircleBoard
 
 このファイルは Claude Code がこのリポジトリで作業するときに**毎回読む規約**です。
 仕様の詳細は `docs/design/spec-v2.2.md`、作業手順は `docs/workflow/instructions.md` にあります。
@@ -75,7 +75,7 @@ circleboard/
 │   └── reports/            # 実装状況などの調査レポート
 ├── wireframes/
 ├── docker-compose.yml
-└── CLAUDE.md
+└── AGENTS.md
 ```
 
 ---
@@ -377,7 +377,7 @@ cd frontend && npm test
 - `.github/workflows/claude-*.yml`（計画・実装・レビュー）
 - `.github/workflows/pipeline-*.yml`（行数ゲート・kill・unlock）
 - `.claude/`
-- `CLAUDE.md`
+- `AGENTS.md`
 
 これらを変えるときは、人間が自分でブランチを切って PR を出します。
 
@@ -387,4 +387,4 @@ cd frontend && npm test
 
 ## AIが生成するファイルの命名
 
-新規ファイルには、生成したAIに応じてファイル名のどこかに `Claude`、`GPT`（ChatGPT・Codex）、`Gemini` のいずれかを明記する。例は `2026-11-28-CircleBoard改善案-GPT.md`。複数のAIが共同執筆した場合は各AI名を併記する。既存ファイルへの追記では改名しない。ツールが決まった名前で読み込むファイル（`CLAUDE.md`、`AGENTS.md` など）はその名前を維持する。
+新規ファイルには、生成したAIに応じてファイル名のどこかに `Claude`、`GPT`（ChatGPT・Codex）、`Gemini` のいずれかを明記する。例は `2026-11-28-CircleBoard改善案-GPT.md`。複数のAIが共同執筆した場合は各AI名を併記する。既存ファイルへの追記では改名しない。ツールが決まった名前で読み込むファイル（`AGENTS.md` など）はその名前を維持する。

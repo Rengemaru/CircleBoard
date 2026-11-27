@@ -17,7 +17,7 @@ export type SessionInfo = {
   passwordChangeRequired: boolean;
 };
 
-// APIのキーは snake_case のまま受ける(CLAUDE.md §4)。フロントの型は
+// APIのキーは snake_case のまま受ける(AGENTS.md §4)。フロントの型は
 // camelCase なので、境界のここだけで詰め替える
 type SessionResponse = {
   user: CurrentUser | null;

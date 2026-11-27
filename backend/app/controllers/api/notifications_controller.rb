@@ -5,7 +5,7 @@ module Api
   # 申請した側は待っているのに、された側は来ていることを知らない状態になる。
   #
   # **アプリの外へは飛ばさない。** メール・LINE・Discord は作らない方針
-  # (CLAUDE.md §10)。ここは画面の中に出すためのデータだけを返す。
+  # (AGENTS.md §10)。ここは画面の中に出すためのデータだけを返す。
   #
   # 既読は持たない。「見た」と「対応した」は違うので、**承認か却下をして
   # 初めて消える**。現在の状態をその場で数えるだけで済み、列も増えない。
@@ -30,7 +30,7 @@ module Api
       projects
     end
 
-    # includes はN+1対策(CLAUDE.md §3-3)。件数分の企画と申請者を引きに行かせない
+    # includes はN+1対策(AGENTS.md §3-3)。件数分の企画と申請者を引きに行かせない
     def withdrawal_items
       ProjectParticipation.withdrawal_requested
                           .where(project: visible_projects)

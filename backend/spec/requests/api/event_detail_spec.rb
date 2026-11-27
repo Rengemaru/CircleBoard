@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# 詳細API。一覧と同じ EventSerializer を通すこと自体が要求(CLAUDE.md §3-2)。
+# 詳細API。一覧と同じ EventSerializer を通すこと自体が要求(AGENTS.md §3-2)。
 RSpec.describe "GET /api/events/:id", type: :request do
   let(:owner) { create(:user, name: "佐藤花子") }
   let(:event) { create(:event, owner: owner) }

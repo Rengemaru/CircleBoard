@@ -8,7 +8,7 @@ import type { AdminUserRow } from "../../api/admin";
 // パスワードの再発行(docs/spec-admin-operations.md §3.1)。
 //
 // **現在のパスワードは求めない。** 忘れた人が対象なので、本人も知らない。
-// メール送信を作らない方針(CLAUDE.md §10)なので、リセットリンクは送れない。
+// メール送信を作らない方針(AGENTS.md §10)なので、リセットリンクは送れない。
 // 設定した値は口頭かDMで本人に伝える（アカウント発行の初期パスワードと同じ運用）。
 export function AdminPasswordResetDialog({
   user,

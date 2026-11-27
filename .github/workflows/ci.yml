@@ -46,7 +46,7 @@ jobs:
           --health-retries 10
 
     env:
-      # 接続情報は database.yml ではなく環境変数から読む(CLAUDE.md §3-5)
+      # 接続情報は database.yml ではなく環境変数から読む(AGENTS.md §3-5)
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/circleboard_test
       RAILS_ENV: test
 

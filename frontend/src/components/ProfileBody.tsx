@@ -10,7 +10,7 @@ import type { Profile } from "../types/user";
 // 項目を1つ足したときに片方だけ古い形のまま残る。
 //
 // 見せてよいかどうかの判断はここでしない。サーバーが返した Profile を
-// そのまま出す。email を落とすのは ProfileSerializer の仕事(CLAUDE.md §3-2)。
+// そのまま出す。email を落とすのは ProfileSerializer の仕事(AGENTS.md §3-2)。
 
 type Props = {
   profile: Profile;
