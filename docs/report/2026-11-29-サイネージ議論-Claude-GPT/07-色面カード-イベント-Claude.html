@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>案7 色面カードの一問（イベント・案4とつなげた版）</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+#stage{position:fixed;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;background:#121417;color:#f4f1ea;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;font-feature-settings:"palt"}
+#burn{position:absolute;inset:0;transition:transform 1.5s,filter 1.5s}
+.qr-img{display:block;image-rendering:pixelated}
+/* 上の帯は案4と同じ作り */
+#head{position:absolute;left:64px;right:64px;top:36px;height:72px;display:flex;align-items:center;gap:36px;white-space:nowrap}
+#head .ttl{font-size:44px;font-weight:900}
+#head .sum{font-size:40px;font-weight:800;color:#9fa4ab}
+#head .sum em{font-style:normal;color:#ff7fae}
+#head .right{margin-left:auto;display:flex;align-items:center;gap:22px}
+#head .left{font-size:40px;font-weight:900;color:#ffd54a;visibility:hidden}
+#head .left.on{visibility:visible}
+#dots{display:flex;gap:12px}
+#dots i{width:22px;height:22px;border-radius:50%;background:#3a3f46}
+#dots i.on{background:#f4f1ea}
+/* カード2枚。色は開催までの近さ（今日・3日以内・7日以内・それより先）。文字を必ず併記 */
+#cards{position:absolute;left:64px;right:64px;top:140px;height:900px;display:flex;justify-content:center;gap:48px}
+.card{position:relative;width:872px;height:900px;box-sizing:border-box;padding:30px 34px;border-radius:32px;background:var(--c);color:#15171a;display:flex;flex-direction:column;overflow:hidden;transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s}
+.card.in{animation:flip .6s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes flip{from{transform:translateY(60px) rotateX(18deg);opacity:0}to{transform:none;opacity:1}}
+.card.lit{transform:translateY(-18px);box-shadow:0 26px 0 -6px rgba(0,0,0,.45),0 0 0 6px #f4f1ea}
+.card{flex-direction:row;gap:30px}
+.lcol{flex:1;min-width:0;display:flex;flex-direction:column}
+.rcol{flex:none;width:250px;display:flex;flex-direction:column;justify-content:space-between;align-items:center}
+.chips{display:flex;gap:12px}
+.chips span{font-size:40px;font-weight:800;padding:2px 22px;border-radius:999px;background:#15171a;color:var(--c)}
+.chips span.also{background:transparent;color:#15171a;border:5px solid #15171a}
+/* 問いかけの吹き出し：墨の地に、カードの色の文字 */
+.ask{position:relative;margin-top:22px;align-self:flex-start;max-width:100%;box-sizing:border-box;padding:24px 34px 28px;background:#15171a;color:var(--c);border-radius:52px 52px 52px 0;font-size:56px;line-height:1.24;font-weight:900;letter-spacing:-.02em;word-break:auto-phrase;line-break:strict}
+.ask.long{font-size:46px}
+.ask:after{content:"";position:absolute;left:0;bottom:-32px;border:17px solid transparent;border-left-color:#15171a;border-top-color:#15171a}
+.ans{margin-top:56px;display:flex;flex-direction:column}
+.when{font-size:38px;font-weight:900;white-space:nowrap}
+h2{margin:8px 0 0;font-size:68px;line-height:80px;font-weight:900;letter-spacing:-.01em;word-break:auto-phrase;line-break:strict;max-height:240px;overflow:hidden}
+.tags{margin-top:10px;display:flex;flex-wrap:wrap;gap:4px 16px}
+.tags span{font-size:38px;font-weight:700;opacity:.8}
+.tags span::before{content:"#"}
+.seat{margin-top:auto;display:flex;flex-direction:column;gap:4px;font-weight:900}
+.seat .h{font-size:40px}
+.seat .n{font-size:60px}
+/* 右の列：チラシ（あれば）か大きな日付、下に QR */
+.flyer{width:250px;height:354px;transform:rotate(2deg);box-shadow:8px 10px 0 rgba(0,0,0,.25);background:#fff}
+.flyer svg{display:block;width:100%;height:100%}
+.big{width:250px;height:300px;border-radius:24px;background:rgba(255,255,255,.42);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;line-height:1}
+.big b{font-size:150px;letter-spacing:-.04em}
+.big span{font-size:52px;margin-top:6px}
+.qr{text-align:center}
+.qr .qr-img{width:222px;height:222px;border-radius:8px}
+.qr small{display:block;margin-top:6px;font-size:28px;font-weight:800}
+</style></head><body>
+<div id="stage"><div id="burn">
+  <div id="head"><span class="ttl">部室のイベント</span><span class="sum" id="sum"></span>
+    <div class="right"><span class="left" id="left"></span><div id="dots"></div></div></div>
+  <div id="cards"></div>
+</div></div>
+<script>
+const CODEX_ICONS=["<path d=\"M22 52Q60 41 96 66Q132 40 170 51V143Q130 140 96 162Q61 140 22 145Z\" fill=\"var(--paper)\"/><path d=\"M96 66V160M38 72Q62 68 80 82M38 91Q61 88 80 101M112 82Q135 66 153 69M112 101Q135 86 153 89\"/><path d=\"M132 46v45l10-12 10 6V44\" fill=\"var(--spot)\"/>", "<path d=\"m35 75 22-14h82l21 16 17 60-13 12-28-23H64l-28 23-16-14Z\" fill=\"var(--paper)\"/><path d=\"M46 94h35m-17-17v35\"/><circle cx=\"139\" cy=\"85\" r=\"8\" fill=\"var(--spot)\"/><circle cx=\"122\" cy=\"104\" r=\"8\" fill=\"var(--spot)\"/>", "<path d=\"M39 159h115M52 156V39h81v117M57 40l63 16v105l-63-10Z\" fill=\"var(--paper)\"/><circle cx=\"105\" cy=\"101\" r=\"5\" fill=\"var(--spot)\"/><path d=\"M143 73q20 12 0 25m9-38q40 24 0 51\"/>", "<path d=\"M19 80 44 58h104l24 22-9 51-34 8-26-21H89l-24 21-38-9Z\" fill=\"var(--paper)\"/><path d=\"M37 80h116v28l-21 10-22-17H81l-22 18-22-10Z\" fill=\"var(--spot)\"/>", "<path d=\"m22 69 46-17 51 17 48-16v86l-48 16-51-16-46 16Z\" fill=\"var(--paper)\"/><path d=\"M68 52v87m51-70v86\"/><path d=\"M89 79a25 25 0 1 1 45 16l-22 29-22-29Z\" fill=\"var(--spot)\"/><circle cx=\"112\" cy=\"84\" r=\"7\" fill=\"var(--paper)\"/>", "<rect x=\"34\" y=\"63\" width=\"127\" height=\"85\" rx=\"21\" fill=\"var(--paper)\"/><path d=\"M96 62V42m-28 83h56\"/><circle cx=\"96\" cy=\"37\" r=\"8\" fill=\"var(--spot)\"/><circle cx=\"68\" cy=\"95\" r=\"9\"/><circle cx=\"127\" cy=\"95\" r=\"9\"/>", "<rect x=\"23\" y=\"44\" width=\"147\" height=\"112\" rx=\"8\" fill=\"var(--paper)\"/><path d=\"M23 68h147M40 56h3m10 0h3\"/><path d=\"M42 87h46v51H42Z\" fill=\"var(--spot)\"/><path d=\"M103 91h47m-47 18h40m-40 18h28\"/>", "<path d=\"M62 41h69v34q0 45-35 51-34-6-34-51Z\" fill=\"var(--paper)\"/><path d=\"M61 53H33q0 39 39 45m61-45h26q0 36-37 45M96 127v23m-27 10h55\"/><path d=\"m96 58 5 11 12 2-9 9 2 13-10-6-11 6 2-13-9-9 12-2Z\" fill=\"var(--spot)\"/>"];
+const QR_CODES=["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAABzklEQVR4nO1ay27EMAj0oP7/L1MxgL2J0jSXxkgFZfOwOFjjAQ9moeOByROn0V5pjURaI5HWSPwFEl92g7/rgP3s4R8x2tif8BpM+phPgrZGG68zXiOwgkKdZgQsEezYPuP1aeSXMyytc+E1XgpyavIqrfE64aW8Mw4JmBrJFmiN1xEvxJcBZRxz2HK08Vp2SFODgWiC4lQlNb8OSMAuGK8oIxiL9nn0+tX+jxeoUCNrRSSapMigrD37N72QEhUG1pRhHCdUWnn2slHfI8uhLIpsg0Tt2cvrXojMDn+kridQCV7d2cs+L7Vcb8VQYMhXHdwB6s/+5XgckdidVam/VgKrOnvZ5AULRBcTCiYywmUca35d6C/l3eRX0MqxmwVR7dXeoCc0lZeHYxwaUoJ1PF7wC0Yvxh9FhRMrFGvh1ZY9XjovlxNWC02sNs6r6v6IKBupu3hGkZtjyLOqs5fXvfB5EoGsIsfUFa0nbvpDSoSCZVEQtZ74uT+EeQKWO2UQsGp0yN7+kOaB9NL6za8bVJGhqVlvRzKrutqytz+k80Ci+0NP+kPD83ukL55Odzze9IcQvcf4rTZk1eiQ173Q/5crvkLSXmGNRFojMcK+AYTTtGQ0Rkm+AAAAAElFTkSuQmCC", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAABrUlEQVR4nO2ZS47DMAxDxUHvf2UNRIl28yu6mVlRRdPE6OqBoikHGV/Uzzd/Cv9LZRIqk1CZxF+QeNUFfZ9IBP2MP1o1+zOvECQkQFIEN6vmdVUhsNSEQtQ6W6vubdWBBCKQiaJW113mdU8iR1pE9lbmdfSvGDpl+H1lQy5m5nXkhXkqw9dnr5rXiVeux75L1Ob41pHWl6riAy/diopdLTBul85fN/oCgcm3BuNuVOvr7F/ZwCIrco15Oa9ei8pB0aJnbbVxndnV+rrmiWhKHVNpWhqIyND9ePQv8CNV9cMkfPv93bwNfmsWUk/OXtnUrC9Vk8Aeg7hFlunXsM1h0rzu9JXKDvT45Vz2r6fzQmTthyvsj//bv46lYBp4T/V9dEha9vvb88KI5GQ0ympu+rXfn/IqmOj7pLDJdTtqu/T+eOnHPXzzeGImJOevT++HYr3l4OpQs76e3w8F1aWzHG2P7sf790Mo59KMXUsavO1fl3m7aiIEb2Vn1tczr1CE6O1yjhGtr8f3Q9EWz/GxZeb89eH9EFaS2Ivux+f89Vj2e5VJqExCZRKq/yfxCzTop307dBUCAAAAAElFTkSuQmCC", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAAB0UlEQVR4nO1Z7W7DMAjkrL3/KzNxQD62ZOmPrSYLpHWa6KSiM5zBhsoLNl4BSaPSmom0ZiKtmfgLJj5sgP92KYPyWbdvm/sdX0KmIFCIKkTsu7xtvr7xJcaRfRhVxhqg+bb52tg+00CCIiNPUWf2OBRELK48yAr5VS8f1UcYY0zMVcDm+DWKokRVkxb9cq2Aqt6Pt6Ow74dgA/W+8/GcVcQl8CWSGRl6tqIu7TkoqF3kJ+PK+GOgzfSraj4ilkQWXStjZKvr+yNWIWp0wTISAvvYOhCyX3W2xywUlFR5/sUtx/rev7/f1qDJtWzTbrd+HbCq0QYxxsgQlup1RV3aY1BgaHmMUcGsL4r6vvXriFWNlPRMdJWPpXODurDHoDSiyXbAlk3D7b209xP0XinyIViuZlwbU/Wrej/moNQ3VqlhVoZ5oa+8t37tjAmHaIZSw7INWvYoSs/2vP0JZKyZscLofuin8yFlHuZetMVcPFSd7TH3fEh8kdwU+9P8Gnc4H4I3kR5TUbC23h/x5UbtWs46vB4rPdtjLgreF60H3FmA3cL7GedD4rUFWYpS47f/cfwDvuAPvlmY5pJPwqp6P2afD93M+9GosGYirZlIewITn3+xt1rKdfpEAAAAAElFTkSuQmCC", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAAByUlEQVR4nO1Z0Y7DMAiL0f3/L3PCQNJt3W4v1zANpGVtxANywDUEOt4wecdptFdaI5HWSKQ1Ev+BxI8t8GeF/YzQMHTtNvb3eA2SPgws5NPQ3G28HvAalll80EHMmGBrt2s77QYJDDC1LLfw1OupfZ+XkrZ0JVaRuMrVo8ars73CC1KrRy+b8MLagJG+Ez/KRy+Xe+FYdwjCv90tHL1s0l/qRUizWpyvAV3V6OVyL4Q8Rf6H6iLn0xqvR1T1QPEAM8w+kWYHr7/sa7zUC5LJZrI+ud6Rqx799V5w0WUwkfKVQizX6tFfz/dqSK0+m3oiFX7z/dl8QknwLlZtxxbX+t1vP5tPaGAF5VeShN/8dVqPIwUXmT66xxxYFGYTudwLWYOIXFrKntTvRVo1etnjpSSqlKqmIlxIqMvY4tHv8QJlxEIv9lp/nekvmNbybjumYF6dkXL1T3vbfELjziOUWOuvV/dDI9tt2pRkdU9bdt8PDXaROcuZkqxq9LL3fgihwOZFWo4Oq0Yvu/ByO5TjbI06v17dDw3OKGbvnQOdqqctu7w0BoOxzqLUj4h+1/0QlqaYm12PN3Z/E/RZpy3tFdZIpDUSad+AxC8z3KtiGg2fKgAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAABv0lEQVR4nO1a0W7EIAwjaP//y5liJ7RF7e1ebjDN2Y4rKNIqkxgnzLy9Yf0dpyavMiFRJiTKhMQnkPiKwfjszdzwxUmtCvsJrwbSB1TNzQDcaVV4zXg1YkWLyHIANlaV2xNeaRFaGIwRVia87vFqwV8YrrJMeE14OcaKKQ/eDy4rL+F1xctqaoCK47EqvIZdaKqRv/J4PJni64KExa9ZMj1zEdOL14/2b7wc52FoCIsPMxFT6a/JUmc5g4myqzKSS9vv9gIvhzRNPY8Yq6LoU3/xr3rZoSRskDw4rOpJ1Y93fN8yJ/HI4hECjEG36273lXrVEGM1EkP1JyY7CL4VwzMZqfLzANh1t/saLwuOZ9VYbYmRkivfa1v95SlSa4IZBaz6Xzf6y+tQPB2TbILpfLzhewdK8YNoinwMtFQPPfXvHWdiFUGjuTqCbWs2WaFXaVT1dTwmhtKrj/dDji8SGTvS0hOv7ocsJ5mbbPQovh7vhxz1YlVFCd3ObNLXetnofVW9zUhb/V771Y+0jK5xV7v92/e190MtFWs+B/8rH1/cD1l2CVNUHNeQu+52/3Uv0//Lbb5DXV5pQqJMSLS0b08ormMGZIw2AAAAAElFTkSuQmCC", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAABvklEQVR4nO2a247DIAxEMdr//+VZeWyTi9K0Ly1UHTeCpFgqOvENqKG9IP0VpSatEpEoEYkSkXgHiT9vLO5hDbzHaLwX+zOvxqBPPgYDG9t/K1s98mpBxyFZJkzvipl4DTlYjkUbNrYfkH1dkkDYU7jkfkC8Tv6I7MxhWdEazMTryMviwUBc+dm5pHiVHPzOvCGnk0OK14GENfPLkDkS/uzYOCBel/EL6Y80r6jFGp/F60H8QpVcWY0lMvE6+yP8gof4pOa25g7qXw6tp/ILWlZGZXzkWiiSJEdV31/aF9h455zILuKY4v1lfjSuHN2wuOLmSPVD66n8lBYicIUr5gMT5OR5LakFg0d3+mAUXsMlp85rUS3wtqrVzJBMmvYFs/+8ljETjhBW217hmW/5xe/WwrgyU/oOxeaNi89+gpa5IaWJReAKXIpf9/sTyH2cLMRyv2L1tz3tfKgRU+Cq0lX1xO35ELZidawm133bff75UMsFZR5EhoGtOvs+i1dI7BBG4UVste5edfZ9Lq+WAWvbzpd93Z0PoQpU5kevKGRft+dDjdZVEQzLe0f/uJbp/3KLv6EurRSRKBGJlvIPOTyvZs338qEAAAAASUVORK5CYII=", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAAB1ElEQVR4nO1Z0Y7DMAiL0f3/L3PCQNtNV2kPu0E00JSmEVItjxAHoOsFk1ec1nilDRNpw0TaMPEfTPzYAJ+rz/Qy+upw/8jXYtJ3lhZgXOl1dfh64mvB2YFygqUkLFaHr9tdC2MLqsjd+KfXjX1RfIUZWWt5kO2AXqr4Uo6wbUjC1ALtJK0reiniC+eCUWW84braFb183AvP9yEwxnQP9FLjBfvBcrxtQ9+LfC3G1dVLGVdGUqgISjHPZaO/HswZUnv4yejvXCdV2v7frsn3WGd8kS6bW9Z/9xdlay/4pUdN0h/Ky19ImwdcV/RS5KUPZ2JcHinALKt1R19Qn1CoKfu8Y7v+OhNYV/RS5KURSczyPBdJF5crcbX2wrJ7dpQlji1Zj6uj/oKLCD4s1LxOkYm/N/oKfa+HovAHAysUa3f0n8/3GoqVHB3C1Q+At39R9vdC7kaLLGMurkVxS2qOvq4+gah+8YXHZVQOu6KX2v6QMpFxYBXMU1hj9FLbH8JR/speUQRgV/RS2x/SbBGluM9bUlf0UtvvQA7RsrUTYOLrni/1agSnW/zbUtsfWqHE/J59Vlzbopfa/hDOrlDq1ipcskt/aCv0Ml5hw0TaMJH2DUz8AnKMrG4LIvlGAAAAAElFTkSuQmCC", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAABwklEQVR4nO2a227EIAxEMer//7Irezxcsqt2X3ZD1ZlWkBCkohPbsaHm7QX1VyY1zaJEghIJSiTeQeIrGsO1m5vHjcdANtGL/ZVXy6BvrSUwz87mqGz1yquBDowLI9GNO/k2tZEwtHTLKfF6SsIt7SlxbXmZeF380XmPaF+0xqh4Dbk7sfjlZ04QL2rzO4umgv72QLw2EtYsfiOXIK1ILuqBeC2iGVnmD/VZHEmr1wPZ1x7vLcDMTySzsRhMnuJFgYQnJ5hYZhRwxRiTP26CH7asgWBR0WfGOs1L9rXbl6czhlEhfEVrM/CL11RFJm8en0fkqlUWcYNCvBYtkdyzEnJsUaAuYtqqeE+RhJUH4gJuiIF11s/6P7OcG4S4qNqo4trxq//4LGOuhQSC217wzLf8xb89y5F4ZRaWFTaivuL9o5hnNWZgrISW3fvD3/aN+xMOcKwbq5g8d/X93vOhtuACscrzT119v/l8yAmP1ZH88ZfzIR/MkGLAwE592/0uXtCotGt7FSdFB6++38srVGe1uMQB7rmr7/eeD/nigkjAZF/P91cbOuYRY4Pn8LfdPz7L9P9yh7+hrlklkaBEopW+AWufu0pR0QN8AAAAAElFTkSuQmCC"];
+// ===== 共通部分（3案で同じ。1ファイルで完結させるため、各HTMLに埋め込む） =====
+// サンプルデータは前回の16案と同じ8件。detail_url は前回の Codex 案の QR と同じ行き先。
+const DATA = [
+  { id: 1, title: "技術書の感想共有アプリ", label: "募集中", member_wanted: false, weekly_hours: "週2〜3時間", members: { current: 2, capacity: 5 }, progress_percent: null, tags: ["Web", "React"], last_activity_at: "2026-11-28T18:00:00+09:00", detail_url: "https://example.com/projects/1" },
+  { id: 2, title: "2Dアクションゲーム「コインラン」", label: "募集中", member_wanted: false, weekly_hours: "週3時間", members: { current: 1, capacity: 4 }, progress_percent: null, tags: ["ゲーム", "Unity"], last_activity_at: "2026-11-27T12:00:00+09:00", detail_url: "https://example.com/projects/2" },
+  { id: 3, title: "部室の入退室ログ", label: "進行中", member_wanted: true, weekly_hours: "週2時間", members: { current: 3, capacity: 5 }, progress_percent: 45, tags: ["IoT", "Raspberry Pi"], last_activity_at: "2026-11-28T21:00:00+09:00", detail_url: "https://example.com/projects/3" },
+  { id: 4, title: "VR脱出ゲーム", label: "準備中", member_wanted: false, weekly_hours: null, members: { current: 4, capacity: null }, progress_percent: null, tags: ["XR", "Unity"], last_activity_at: "2026-11-26T15:00:00+09:00", detail_url: "https://example.com/projects/4" },
+  { id: 5, title: "学園祭スタンプラリーアプリ", label: "進行中", member_wanted: false, weekly_hours: null, members: { current: 5, capacity: null }, progress_percent: 72, tags: ["Flutter", "モバイル"], last_activity_at: "2026-11-29T09:00:00+09:00", detail_url: "https://example.com/projects/5" },
+  { id: 6, title: "勉強会リマインダーBot", label: "進行中", member_wanted: false, weekly_hours: null, members: { current: 2, capacity: null }, progress_percent: 30, tags: ["Python", "Discord"], last_activity_at: "2026-11-27T20:00:00+09:00", detail_url: "https://example.com/projects/6" },
+  { id: 7, title: "サークル紹介サイトのリニューアル", label: "進行中", member_wanted: false, weekly_hours: null, members: { current: 3, capacity: null }, progress_percent: 88, tags: ["Web", "デザイン"], last_activity_at: "2026-11-25T17:00:00+09:00", detail_url: "https://example.com/projects/7" },
+  { id: 8, title: "ハッカソン出場チーム", label: "完成！", member_wanted: false, weekly_hours: null, members: { current: 4, capacity: null }, progress_percent: 100, tags: ["ハッカソン"], completed_at: "2026-11-27T19:00:00+09:00", detail_url: "https://example.com/projects/8" },
+];
+
+const PARAMS = new URLSearchParams(location.search);
+// 見比べ用：?speed=5 で5倍速、?start=3 で3件目から始める。部室のテレビでは付けない
+const SPEED = Math.max(1, Number(PARAMS.get("speed")) || 1);
+const DAY = 86400000;
+// サンプルの「今日」は 2026-11-29 正午。開いている間は時間が進み、完成は7日で外れる
+const EPOCH = Date.parse("2026-11-29T12:00:00+09:00"), OPENED = Date.now();
+const demoNow = () => EPOCH + (Date.now() - OPENED);
+
+// 状態の種類。進行中でもメンバーを募集していれば「メンバー募集」として扱う
+function kind(p) {
+  if (p.label === "完成！") return "done";
+  if (p.label === "募集中") return "recruit";
+  if (p.member_wanted) return "wanted";
+  if (p.label === "準備中") return "prep";
+  return "progress";
+}
+const KIND_ORDER = { recruit: 0, wanted: 1, prep: 2, progress: 3, done: 4 };
+const KIND_NAME = { recruit: "募集中", wanted: "メンバー募集", prep: "準備中", progress: "進行中", done: "完成！" };
+// 色は状態を覚える手がかり。ラベルの文字を必ず併記し、色だけに頼らない
+const KIND_COLOR = { recruit: "#FFD54A", wanted: "#FF9F4A", prep: "#8DB6FF", progress: "#5FE3A1", done: "#FF7FAE" };
+
+const isOffer = p => p.label === "募集中" || p.member_wanted;
+const seatsLeft = p => (p.members.capacity ? p.members.capacity - p.members.current : null);
+const labelsOf = p => [p.label, ...(p.member_wanted ? ["メンバー募集"] : [])];
+
+// 並び順：募集中 → メンバー募集 → 準備中 → 進行中（最近動いた順） → 完成！（7日だけ）
+function loadProjects() {
+  const now = demoNow();
+  return DATA
+    .filter(p => p.label !== "完成！" || (now - Date.parse(p.completed_at) < 7 * DAY))
+    .sort((a, b) => KIND_ORDER[kind(a)] - KIND_ORDER[kind(b)]
+      || (kind(a) === "progress" ? Date.parse(b.last_activity_at) - Date.parse(a.last_activity_at) : a.id - b.id));
+}
+
+// ---- 作るものの絵 ----
+// DB を変えずに全件で必ず絵が出るように、2段で決める（議論A・B・突き合わせで合意）。
+//   1) タグ → 題材の線画（下の対応表。フロントに持つ）
+//   2) 対応がなければ、id から決まる幾何学模様の表紙（改題しても変わらない）
+// 実物の画面写真などは、用意できた企画だけ後から足す想定（ここでは扱わない）。
+const ART = {
+  book: CODEX_ICONS[0], game: CODEX_ICONS[1], xr: CODEX_ICONS[3], bot: CODEX_ICONS[5], web: CODEX_ICONS[6],
+  phone: '<rect x="60" y="24" width="72" height="144" rx="14" fill="var(--paper)"/><path d="M84 40h24M88 154h16"/><path d="M74 58h44v80H74Z" fill="var(--spot)"/><path d="M96 74a14 14 0 0 1 14 14c0 11-14 26-14 26s-14-15-14-26a14 14 0 0 1 14-14Z" fill="var(--paper)"/>',
+  board: '<rect x="40" y="48" width="112" height="96" rx="10" fill="var(--paper)"/><rect x="72" y="72" width="48" height="48" rx="5" fill="var(--spot)"/><path d="M82 48V32M96 48V32M110 48V32M82 160v-16M96 160v-16M110 160v-16M40 82H24M40 96H24M40 110H24M152 82h16M152 96h16M152 110h16"/><circle cx="56" cy="64" r="5"/><circle cx="136" cy="128" r="5"/>',
+};
+// 上から順に見て、最初に当たったものを使う
+const TAG_TO_ART = [
+  [["ゲーム"], "game"],
+  [["XR", "VR"], "xr"],
+  [["IoT", "Raspberry Pi", "電子工作"], "board"],
+  [["モバイル", "Flutter", "iOS", "Android"], "phone"],
+  [["Bot", "Discord"], "bot"],
+  [["Web", "React", "デザイン"], "web"],
+  [["技術書", "本"], "book"],
+];
+function artKey(p) {
+  for (const [tags, key] of TAG_TO_ART) if (p.tags.some(t => tags.includes(t))) return key;
+  return null;
+}
+function lineArt(key, cls = "") {
+  return `<svg class="art-svg ${cls}" viewBox="0 0 192 192" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">${ART[key]}</svg>`;
+}
+// id から決まる表紙。同じ id なら毎回同じ模様になる
+function coverArt(id, cls = "") {
+  let s = (id * 2654435761) % 4294967296;
+  const rnd = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+  const colors = ["#15171a", "#fff4d6", "#ff7fae", "#ffd54a", "#5fe3a1", "#8db6ff"];
+  const shapes = [
+    '<path d="M0 100V0A100 100 0 0 1 100 100Z"/>',
+    '<circle cx="50" cy="50" r="42"/>',
+    '<path d="M0 100A50 50 0 0 1 100 100Z"/>',
+    '<path d="M0 0H100L0 100Z"/>',
+    '<rect x="18" y="18" width="64" height="64"/>',
+  ];
+  let out = "";
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+    const bg = colors[Math.floor(rnd() * colors.length)];
+    let fg = colors[Math.floor(rnd() * colors.length)];
+    if (fg === bg) fg = colors[(colors.indexOf(bg) + 3) % colors.length];
+    const shape = shapes[Math.floor(rnd() * shapes.length)], rot = Math.floor(rnd() * 4) * 90;
+    out += `<g transform="translate(${x * 100} ${y * 100}) rotate(${rot} 50 50)"><rect width="100" height="100" fill="${bg}"/><g fill="${fg}">${shape}</g></g>`;
+  }
+  return `<svg class="cover-svg ${cls}" viewBox="0 0 400 400">${out}</svg>`;
+}
+function artOf(p, cls = "") {
+  const key = artKey(p);
+  return key ? lineArt(key, cls) : coverArt(p.id, cls);
+}
+
+// ---- QR ----
+// 前回の Codex 案に埋め込まれていた本物の QR（detail_url を符号化、余白4モジュール込み）を再利用
+function qrImg(p, px) {
+  return `<img class="qr-img" src="${QR_CODES[p.id - 1]}" width="${px}" height="${px}" alt="${p.title}の詳細を開くQR">`;
+}
+
+// ---- 1920×1080 の舞台を、16:9 のまま窓に合わせて縮める ----
+function fitStage() {
+  const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+  document.getElementById("stage").style.transform = `translate(-50%, -50%) scale(${k})`;
+}
+addEventListener("resize", fitStage);
+
+// ---- ローテーション ----
+// 各案は VARIANT = { seconds(p), render(items, index, info), tick(leftMs, totalMs, p) } を用意する
+const engine = { items: [], pending: null, index: 0, cycle: 0, endsAt: 0, total: 0, held: false, heldLeft: 0 };
+function show(index) {
+  const e = engine;
+  e.index = index;
+  const p = e.items[index];
+  e.total = (VARIANT.seconds(p) * 1000) / SPEED;
+  e.endsAt = Date.now() + e.total;
+  // 焼き付き対策：切り替えごとに画面全体を数px ずらし、周回ごとに明るさを少し変える
+  const shift = [[0, 0], [5, 0], [5, 5], [0, 5]][(e.cycle + index) % 4];
+  const burn = document.getElementById("burn");
+  burn.style.transform = `translate(${shift[0]}px, ${shift[1]}px)`;
+  burn.style.filter = e.cycle % 2 ? "brightness(.94)" : "none";
+  VARIANT.render(e.items, index, { cycle: e.cycle });
+  tick();
+}
+function advance(step) {
+  const e = engine;
+  let n = e.index + step;
+  if (n >= e.items.length) {
+    // 60秒ごとに読み直したデータは、次の周回の頭から反映する（途中で表示が飛ばない）
+    e.cycle++;
+    if (e.pending) { e.items = e.pending; e.pending = null; }
+    n = 0;
+  }
+  if (n < 0) n = e.items.length - 1;
+  show(n);
+}
+function tick() {
+  const e = engine;
+  const left = e.held ? e.heldLeft : e.endsAt - Date.now();
+  if (!e.held && left <= 0) { advance(1); return; }
+  VARIANT.tick(left, e.total, e.items[e.index], e.held);
+}
+function togglePause() {
+  const e = engine;
+  if (e.held) { e.endsAt = Date.now() + e.heldLeft; e.held = false; }
+  else { e.heldLeft = Math.max(0, e.endsAt - Date.now()); e.held = true; }
+  tick();
+}
+function boot() {
+  fitStage();
+  engine.items = loadProjects();
+  const start = Math.min(engine.items.length - 1, Math.max(0, (Number(PARAMS.get("start")) || 1) - 1));
+  show(start);
+  setInterval(tick, 200);
+  setInterval(() => { engine.pending = loadProjects(); }, 60000);
+  // 見比べ用の操作。部室のテレビでは誰も触らないので、何もしなくても回り続ける
+  addEventListener("keydown", ev => {
+    if (ev.key === "ArrowRight") advance(1);
+    if (ev.key === "ArrowLeft") advance(-1);
+    if (ev.code === "Space") { ev.preventDefault(); togglePause(); }
+  });
+  addEventListener("message", ev => {
+    if (ev.data === "next") advance(1);
+    if (ev.data === "prev") advance(-1);
+    if (ev.data === "pause") togglePause();
+  });
+}
+addEventListener("DOMContentLoaded", boot);
+
+// ---- 題名の大きさ ----
+// 文字数だけで決めると「ハッカソン出場チー／ム」のように1字だけの行が出る。
+// 実際に組んでみて、行数が上限を超えるか、最後の行が2字以下なら、次の大きさに落とす。
+// steps は [[class名, 最大行数], ...] を大きい順に並べる。選んだ class名を返す
+function fitTitle(el, steps) {
+  const scale = el.getBoundingClientRect().width / el.offsetWidth || 1;
+  for (const [cls, maxLines] of steps) {
+    el.className = cls;
+    const size = parseFloat(getComputedStyle(el).fontSize);
+    const range = document.createRange(); range.selectNodeContents(el);
+    const lines = [];
+    for (const r of range.getClientRects()) {
+      const last = lines[lines.length - 1];
+      if (last && Math.abs(last.top - r.top) < 2) last.width += r.width;
+      else lines.push({ top: r.top, width: r.width });
+    }
+    const orphan = lines.length > 1 && lines[lines.length - 1].width / scale < size * 2.5;
+    if (lines.length <= maxLines && !orphan) return cls;
+  }
+  return steps[steps.length - 1][0];
+}
+
+</script>
+<script>
+// ===== イベント画面の共通部分（案6・案7で同じ） =====
+// サンプルのイベント6件。「今日」は 2026-11-29（日）正午。
+// 本番の今のサイネージ API にないキー（試作で足したもの）：
+//   capacity / participants_count … 「あと○席」のため（イベント一覧 API には既にある）
+//   signage_message               … 主催者が書く「サイネージでの一言」（任意。新しいカラム）
+//   flyer                         … チラシの画像（任意、1枚まで。新しいカラム）。ここでは HTML の中で描いた図形
+//   spotlight_score               … 並べるため（今の API は並べ終わった順で返すので、本番では画面に要らない）
+// 個人名（owner・参加者）は持たせない。
+const EVENTS = [
+  { id: 1, title: "新歓LT会", starts_at: "2026-12-05T13:00:00+09:00", location: "部室", tags: ["LT", "初心者歓迎"],
+    capacity: 30, participants_count: 12, pinned: true, spotlight_score: 40,
+    signage_message: "5分だけ、好きなことを話してみない？", flyer: "lt" },
+  { id: 2, title: "もくもく会", starts_at: "2026-11-29T18:00:00+09:00", location: "部室", tags: ["もくもく会"],
+    capacity: null, participants_count: 5, pinned: false, spotlight_score: 72,
+    signage_message: null, flyer: null },
+  { id: 3, title: "Git入門ハンズオン", starts_at: "2026-12-02T19:00:00+09:00", location: "演習室A", tags: ["Git", "初心者歓迎"],
+    capacity: 12, participants_count: 9, pinned: false, spotlight_score: 58,
+    signage_message: null, flyer: "git" },
+  { id: 4, title: "Rust読書会", starts_at: "2026-12-04T19:00:00+09:00", location: "部室", tags: ["Rust"],
+    capacity: 8, participants_count: 3, pinned: false, spotlight_score: 51,
+    signage_message: "金曜の夜、Rust 触ってみない？", flyer: null },
+  { id: 5, title: "Unityでミニゲームを作る会", starts_at: "2026-12-12T13:00:00+09:00", location: "部室", tags: ["Unity", "ゲーム"],
+    capacity: 20, participants_count: 4, pinned: false, spotlight_score: 22,
+    signage_message: null, flyer: null },
+  // 開催日が過ぎたので出ない（今の決まり：開催当日の23時まで）
+  { id: 6, title: "ハロウィンLT", starts_at: "2026-11-28T18:00:00+09:00", location: "部室", tags: ["LT"],
+    capacity: 20, participants_count: 14, pinned: false, spotlight_score: 30,
+    signage_message: null, flyer: null },
+];
+// 今の API は最大4件（SPOTLIGHT_EVENTS_LIMIT = 4）。プロジェクトと同じ画面に出していたための数で、
+// イベントだけの画面なら増やせる。試作は5件まで出す。変えるかどうかはオーナーの判断
+const EVENT_LIMIT = Math.max(1, Number(PARAMS.get("limit")) || 5);
+const SAME_DAY_CUTOFF_HOUR = 23;
+const WEEKDAY = "日月火水木金土";
+
+// 日本時間で読む（端末のタイムゾーンに左右されないように、9時間足して UTC の値で読む）
+const jst = ms => new Date(ms + 9 * 3600000);
+const jstDay = ms => Math.floor((ms + 9 * 3600000) / DAY);
+const daysUntil = e => jstDay(Date.parse(e.starts_at)) - jstDay(demoNow());
+
+// 出す・並べる：今の決まりのまま。開催当日の23時まで、ピン留めが先頭、残りは注目スコアの高い順、同点は開催が早い順
+function loadEvents() {
+  const now = jst(demoNow());
+  const from = now.getUTCHours() >= SAME_DAY_CUTOFF_HOUR ? jstDay(demoNow()) + 1 : jstDay(demoNow());
+  return EVENTS
+    .filter(e => jstDay(Date.parse(e.starts_at)) >= from)
+    .sort((a, b) => (b.pinned - a.pinned) || (b.spotlight_score - a.spotlight_score) || (Date.parse(a.starts_at) - Date.parse(b.starts_at)))
+    .slice(0, EVENT_LIMIT);
+}
+
+const seatsLeftE = e => (e.capacity ? e.capacity - e.participants_count : null);
+function hourText(e) {
+  const t = jst(Date.parse(e.starts_at));
+  return `${t.getUTCHours()}時${t.getUTCMinutes() ? t.getUTCMinutes() + "分" : ""}`;
+}
+function dateText(e) {
+  const t = jst(Date.parse(e.starts_at));
+  return `${t.getUTCMonth() + 1}月${t.getUTCDate()}日（${WEEKDAY[t.getUTCDay()]}）`;
+}
+// 「いつ」を、見る人が計算しなくて済む形で（発車標のトレースから）
+function whenText(e) {
+  const d = daysUntil(e);
+  if (d <= 0) return "今日";
+  if (d === 1) return "明日";
+  return `あと${d}日`;
+}
+
+// 問いかけの言葉。主催者の一言があればそれを使う。空欄ならデータから作る。
+// 上から順に見て、最初に当たったものを使う（どれを優先するかは試作の判断）
+const FEW_SEATS = 3;
+function questionOf(e) {
+  if (e.signage_message) return { text: e.signage_message, auto: false };
+  const d = daysUntil(e), seats = seatsLeftE(e);
+  if (d === 0) return { text: `今日の${hourText(e)}、何してる？`, auto: true };
+  if (d === 1) return { text: `明日の${hourText(e)}、空いてる？`, auto: true };
+  if (seats !== null && seats > 0 && seats <= FEW_SEATS) return { text: `あと${seats}席、来る？`, auto: true };
+  if (e.tags.length) return { text: `${e.tags[0]}、触ってみない？`, auto: true };
+  return { text: `${WEEKDAY[jst(Date.parse(e.starts_at)).getUTCDay()]}曜、部室に来ない？`, auto: true };
+}
+
+// ---- チラシ（ダミー）。本番は主催者がアップロードした画像（長辺1600px・500KB以下に縮めたもの） ----
+// 縦長（A判の比率 1:1.414）の図形を描く。外部の画像は読まない
+const FLYERS = {
+  lt: `<svg viewBox="0 0 600 848" xmlns="http://www.w3.org/2000/svg">
+    <rect width="600" height="848" fill="#2b59ff"/>
+    <circle cx="470" cy="150" r="210" fill="#ffd54a"/><circle cx="90" cy="700" r="160" fill="#ff7fae"/>
+    <rect x="250" y="250" width="100" height="190" rx="50" fill="#fff"/><path d="M215 380a85 85 0 0 0 170 0" fill="none" stroke="#fff" stroke-width="18"/>
+    <path d="M300 465v60M250 525h100" stroke="#fff" stroke-width="18" stroke-linecap="round"/>
+    <text x="300" y="650" text-anchor="middle" font-size="96" font-weight="900" fill="#fff" font-family="Hiragino Sans, sans-serif">新歓LT会</text>
+    <text x="300" y="730" text-anchor="middle" font-size="44" font-weight="800" fill="#fff" font-family="Hiragino Sans, sans-serif">5分・テーマ自由</text>
+    <text x="40" y="90" font-size="40" font-weight="900" fill="#15171a" font-family="Hiragino Sans, sans-serif">12.5 SAT</text></svg>`,
+  git: `<svg viewBox="0 0 600 848" xmlns="http://www.w3.org/2000/svg">
+    <rect width="600" height="848" fill="#fff4d6"/>
+    <path d="M150 120V720M150 300C150 380 420 360 420 460V620M150 560C150 620 300 610 300 680" fill="none" stroke="#15171a" stroke-width="16" stroke-linecap="round"/>
+    <circle cx="150" cy="180" r="34" fill="#ff7a4a" stroke="#15171a" stroke-width="10"/><circle cx="150" cy="420" r="34" fill="#ff7a4a" stroke="#15171a" stroke-width="10"/>
+    <circle cx="420" cy="500" r="34" fill="#5fe3a1" stroke="#15171a" stroke-width="10"/><circle cx="420" cy="620" r="34" fill="#5fe3a1" stroke="#15171a" stroke-width="10"/>
+    <circle cx="300" cy="690" r="34" fill="#8db6ff" stroke="#15171a" stroke-width="10"/>
+    <text x="560" y="150" text-anchor="end" font-size="110" font-weight="900" fill="#15171a" font-family="Hiragino Sans, sans-serif">Git</text>
+    <text x="560" y="230" text-anchor="end" font-size="56" font-weight="900" fill="#15171a" font-family="Hiragino Sans, sans-serif">入門ハンズオン</text>
+    <text x="560" y="800" text-anchor="end" font-size="40" font-weight="800" fill="#15171a" font-family="Hiragino Sans, sans-serif">PC持参・定員12名</text></svg>`,
+};
+const flyerOf = e => (e.flyer ? FLYERS[e.flyer] : null);
+
+</script>
+<script>
+// 案7：案4（プロジェクトの色面カード）と同じ見た目で、イベントを2枚ずつ並べる。
+// カードの中に Codex 案08 の問いかけの吹き出しを入れ、イベントが答える。
+// 色は状態ではなく、開催までの近さで決める（イベントには募集・進行中の区別がないため）
+const PER_PAGE = 2;
+function nearColor(d) { return d <= 0 ? "#FF7FAE" : d <= 3 ? "#FF9F4A" : d <= 7 ? "#FFD54A" : "#8DB6FF"; }
+const CARD_SECONDS = e => (flyerOf(e) ? 14 : 12);
+
+function card(e) {
+  const d = daysUntil(e), q = questionOf(e), seats = seatsLeftE(e), flyer = flyerOf(e);
+  const t = jst(Date.parse(e.starts_at));
+  const chips = [`<span>${whenText(e)}</span>`, e.pinned ? `<span class="also">おすすめ</span>` : ""].join("");
+  const side = flyer ? `<div class="flyer">${flyer}</div>`
+    : `<div class="big"><b>${t.getUTCDate()}</b><span>${t.getUTCMonth() + 1}月・${WEEKDAY[t.getUTCDay()]}</span></div>`;
+  // 今日・明日は日付を繰り返さず、時刻と場所だけ
+  const when = d <= 1 ? `${hourText(e)}・${e.location}` : `${dateText(e)}${hourText(e)}・${e.location}`;
+  return `<div class="card" style="--c:${nearColor(d)}">
+    <div class="lcol">
+      <div class="chips">${chips}</div>
+      <div class="ask ${q.text.length > 11 ? "long" : ""}">${q.text}</div>
+      <div class="ans"><div class="when">${when}</div><h2>${e.title}</h2>
+        <div class="tags">${e.tags.map(x => `<span>${x}</span>`).join("")}</div></div>
+      <div class="seat">${seats !== null ? `<div class="h">定員${e.capacity}人</div><div class="n">あと${seats}席</div>` : `<div class="h">定員なし</div>`}</div>
+    </div>
+    <div class="rcol">${side}<div class="qr">${qrImg({ id: e.id, title: e.title }, 222)}<small>くわしく</small></div></div>
+  </div>`;
+}
+
+const VARIANT = {
+  seconds: pg => pg.reduce((s, e) => s + CARD_SECONDS(e), 0),
+  render(items, index) {
+    const pg = items[index], box = document.getElementById("cards");
+    box.innerHTML = pg.map(card).join("");
+    box.querySelectorAll(".card").forEach((el, i) => { el.style.animationDelay = `${i * 120}ms`; el.classList.add("in"); });
+    const all = items.flat();
+    const thisWeek = all.filter(e => daysUntil(e) <= 7).length;
+    document.getElementById("sum").innerHTML = `これから${all.length}件・<em>7日以内 ${thisWeek}件</em>`;
+    document.getElementById("dots").innerHTML = items.map((_, i) => `<i class="${i === index ? "on" : ""}"></i>`).join("");
+  },
+  tick(left, total, pg, held) {
+    const secs = Math.ceil(left / 1000 * SPEED);
+    const el = document.getElementById("left");
+    el.textContent = held ? "一時停止中" : `次のページまで ${secs}秒`;
+    el.classList.toggle("on", held || secs <= 5);
+    let t = total - left, k = 0;
+    for (; k < pg.length - 1; k++) { const dd = CARD_SECONDS(pg[k]) * 1000 / SPEED; if (t < dd) break; t -= dd; }
+    document.querySelectorAll(".card").forEach((el, i) => el.classList.toggle("lit", i === k));
+  },
+};
+loadProjects = () => { const a = loadEvents(), out = []; for (let i = 0; i < a.length; i += PER_PAGE) out.push(a.slice(i, i + PER_PAGE)); return out; };
+</script></body></html>
