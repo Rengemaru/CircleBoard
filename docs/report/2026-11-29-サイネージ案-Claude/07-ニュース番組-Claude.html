@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>案7 ニュース番組</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+#stage{position:fixed;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;color:#fff;
+  background:radial-gradient(1200px 700px at 30% 30%,#173a7a,#0a1630 70%);font-family:"Hiragino Sans","Noto Sans JP",sans-serif;font-weight:800}
+.burn{position:absolute;inset:0;transform:var(--burn,none);transition:transform 2s}
+.bug{position:absolute;left:56px;top:40px;display:flex;align-items:center;gap:18px}
+.bug .logo{font-size:44px;background:#fff;color:#0a1630;padding:6px 18px;border-radius:8px;font-weight:900;letter-spacing:.05em}
+.bug .live{font-size:36px;background:#e11d48;padding:6px 16px;border-radius:8px;display:flex;align-items:center;gap:10px}
+.bug .live::before{content:"";width:16px;height:16px;border-radius:50%;background:#fff;animation:bl 1.2s infinite}
+@keyframes bl{50%{opacity:.2}}
+.clock{position:absolute;right:56px;top:40px;font-size:56px;font-family:"SF Mono",Menlo,monospace}
+.main{position:absolute;left:56px;top:150px;width:1240px;height:690px;border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.03));border:2px solid rgba(255,255,255,.15);overflow:hidden}
+.kicker{position:absolute;left:50px;top:44px;font-size:42px;padding:6px 22px;border-radius:6px}
+.headline{position:absolute;left:50px;top:130px;width:1100px;font-size:96px;line-height:1.15;font-weight:900}
+.stat{position:absolute;left:50px;bottom:60px;font-size:200px;font-weight:900;line-height:1;letter-spacing:-.03em}
+.stat small{font-size:60px;margin-left:10px;letter-spacing:0}
+.mbar{position:absolute;left:50px;right:380px;bottom:40px;height:16px;border-radius:8px;background:rgba(255,255,255,.15);overflow:hidden}
+.mbar i{display:block;height:100%;width:0;background:#38bdf8;transition:width 1.4s .6s cubic-bezier(.3,.7,.2,1)}
+.qr{position:absolute;right:46px;bottom:40px;text-align:center;font-size:30px}
+.next{position:absolute;right:56px;top:150px;width:520px}
+.next h3{margin:0 0 18px;font-size:40px;color:#93c5fd;letter-spacing:.1em}
+.ni{background:rgba(255,255,255,.08);border-left:10px solid;border-radius:10px;padding:18px 22px;margin-bottom:18px;font-size:38px;line-height:1.3}
+.ni small{display:block;font-size:30px;color:#cbd5e1;margin-top:6px}
+.lower{position:absolute;left:56px;top:870px;height:96px;display:flex;align-items:stretch;transform:translateX(-120%);transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.lower.in{transform:none}
+.lower .a{background:#facc15;color:#0a1630;font-size:44px;padding:0 30px;display:flex;align-items:center}
+.lower .b{background:#fff;color:#0a1630;font-size:44px;padding:0 34px;display:flex;align-items:center}
+.ticker{position:absolute;left:0;right:0;bottom:0;height:90px;background:#e11d48;display:flex;align-items:center;overflow:hidden}
+.ticker .k{background:#0a1630;height:100%;display:flex;align-items:center;padding:0 28px;font-size:40px;z-index:1;flex:none;white-space:nowrap}
+.ticker .run{white-space:nowrap;font-size:42px;animation:run 50s linear infinite;flex:none;padding-left:40px}
+@keyframes run{to{transform:translateX(-50%)}}
+.fade{animation:fd .7s both}@keyframes fd{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.flash.go{animation:fl .5s}@keyframes fl{20%{opacity:.6}100%{opacity:0}}
+</style></head><body>
+<div id="stage"><div class="burn">
+  <div class="bug"><div class="logo">CB NEWS</div><div class="live">部室から中継</div></div>
+  <div class="clock" id="clock"></div>
+  <div class="main" id="main"></div>
+  <div class="next" id="next"></div>
+  <div class="lower" id="lower"><div class="a" id="la"></div><div class="b" id="lb"></div></div>
+  <div class="ticker"><div class="k">プロジェクト</div><div class="run" id="tick"></div></div>
+  <div class="flash" id="flash"></div>
+</div></div>
+<script>
+// ===== 共通部分（全案で同じ。1ファイルで完結させるため各HTMLに埋め込む） =====
+const DATA = [
+  { id: 1, title: "技術書の感想共有アプリ", label: "募集中", member_wanted: false, weekly_hours: "週2〜3時間", members: { current: 2, capacity: 5 }, progress_percent: null, tags: ["Web", "React"], last_activity_at: "2026-11-28T18:00:00+09:00" },
+  { id: 2, title: "2Dアクションゲーム「コインラン」", label: "募集中", member_wanted: false, weekly_hours: "週3時間", members: { current: 1, capacity: 4 }, progress_percent: null, tags: ["ゲーム", "Unity"], last_activity_at: "2026-11-27T12:00:00+09:00" },
+  { id: 3, title: "部室の入退室ログ", label: "進行中", member_wanted: true, weekly_hours: "週2時間", members: { current: 3, capacity: 5 }, progress_percent: 45, tags: ["IoT", "Raspberry Pi"], last_activity_at: "2026-11-28T21:00:00+09:00" },
+  { id: 4, title: "VR脱出ゲーム", label: "準備中", member_wanted: false, weekly_hours: null, members: { current: 4, capacity: null }, progress_percent: null, tags: ["XR", "Unity"], last_activity_at: "2026-11-26T15:00:00+09:00" },
+  { id: 5, title: "学園祭スタンプラリーアプリ", label: "進行中", member_wanted: false, weekly_hours: null, members: { current: 5, capacity: null }, progress_percent: 72, tags: ["Flutter", "モバイル"], last_activity_at: "2026-11-29T09:00:00+09:00" },
+  { id: 6, title: "勉強会リマインダーBot", label: "進行中", member_wanted: false, weekly_hours: null, members: { current: 2, capacity: null }, progress_percent: 30, tags: ["Python", "Discord"], last_activity_at: "2026-11-27T20:00:00+09:00" },
+  { id: 7, title: "サークル紹介サイトのリニューアル", label: "進行中", member_wanted: false, weekly_hours: null, members: { current: 3, capacity: null }, progress_percent: 88, tags: ["Web", "デザイン"], last_activity_at: "2026-11-25T17:00:00+09:00" },
+  { id: 8, title: "ハッカソン出場チーム", label: "完成！", member_wanted: false, weekly_hours: null, members: { current: 4, capacity: null }, progress_percent: 100, tags: ["ハッカソン"], completed_at: "2026-11-27T19:00:00+09:00" },
+];
+
+// 並び順：募集中 → メンバー募集 → 準備中 → 進行中（最近動いた順） → 完成！
+function rank(p) {
+  if (p.label === "募集中") return 0;
+  if (p.member_wanted) return 1;
+  if (p.label === "準備中") return 2;
+  if (p.label === "進行中") return 3;
+  return 4;
+}
+function sortedProjects() {
+  return [...DATA].sort((a, b) => rank(a) - rank(b) || (rank(a) === 3 ? new Date(b.last_activity_at) - new Date(a.last_activity_at) : 0));
+}
+function isRecruiting(p) { return p.label === "募集中" || p.member_wanted; }
+function seatsLeft(p) { return p.members.capacity ? p.members.capacity - p.members.current : null; }
+function recruitText(p) { return `${p.weekly_hours}・${p.members.current}/${p.members.capacity}名`; }
+
+// 1920×1080 の舞台を、16:9 のまま窓に合わせて縮める
+function fitStage() {
+  const s = document.getElementById("stage");
+  const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+  s.style.transform = `translate(-50%, -50%) scale(${k})`;
+}
+addEventListener("resize", fitStage);
+addEventListener("DOMContentLoaded", fitStage);
+
+// 焼き付き対策：60秒ごとに画面全体を数px ずらす
+(function burnIn() {
+  const offs = [[0, 0], [3, 0], [3, 3], [0, 3]];
+  let i = 0;
+  setInterval(() => {
+    i++;
+    const [x, y] = offs[i % offs.length];
+    document.documentElement.style.setProperty("--burn", `translate(${x}px, ${y}px)`);
+  }, 60000);
+})();
+
+// ダミーの QR（本番では本物の QR に置き換える）
+function qrSVG(seed, px, fg = "#111") {
+  const n = 25;
+  let x = seed * 7919 + 13;
+  const rnd = () => { x = (x * 9301 + 49297) % 233280; return x / 233280; };
+  const finder = (r, c) => (r < 8 && c < 8) || (r < 8 && c >= n - 8) || (r >= n - 8 && c < 8);
+  let cells = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    if (finder(r, c)) continue;
+    if (rnd() > 0.5) cells += `<rect x="${c}" y="${r}" width="1" height="1"/>`;
+  }
+  const f = (a, b) => `<rect x="${a}" y="${b}" width="7" height="7"/><rect x="${a + 1}" y="${b + 1}" width="5" height="5" fill="#fff"/><rect x="${a + 2}" y="${b + 2}" width="3" height="3"/>`;
+  return `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" width="${px}" height="${px}" shape-rendering="crispEdges" style="display:block;background:#fff"><g fill="${fg}">${cells}${f(0, 0)}${f(n - 7, 0)}${f(0, n - 7)}</g></svg>`;
+}
+
+// QR の周りの「残り時間の輪」。dwell ミリ秒で一周する
+function qrWithRing(seed, px, dwell, ringColor = "#fff", track = "rgba(255,255,255,.18)") {
+  const pad = 14;
+  return `<div class="qr-ring" style="--ring:${ringColor};--track:${track};width:${px + pad * 2}px;height:${px + pad * 2}px;animation-duration:${dwell}ms">
+    <div style="position:absolute;inset:${pad / 2}px;background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center">${qrSVG(seed, px - 4)}</div></div>`;
+}
+const RING_CSS = `
+@property --t { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.qr-ring { position: relative; border-radius: 18px; background: conic-gradient(var(--ring) var(--t), var(--track) 0); animation: ring linear forwards; }
+@keyframes ring { from { --t: 0deg; } to { --t: 360deg; } }`;
+document.head.insertAdjacentHTML("beforeend", `<style>${RING_CSS}</style>`);
+
+// 時計
+function startClock(el) {
+  const tick = () => { const d = new Date(); el.textContent = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  tick(); setInterval(tick, 1000);
+}
+
+</script>
+<script>
+const list=sortedProjects(), DWELL=10000;
+const C={"募集中":"#22c55e","メンバー募集":"#f97316","準備中":"#a78bfa","進行中":"#38bdf8","完成！":"#f43f5e"};
+const key=p=>p.member_wanted?"メンバー募集":p.label;
+const KICK={"募集中":"メンバー募集中","メンバー募集":"追加で仲間を募集","準備中":"始動まであと少し","進行中":"制作が進行中","完成！":"【速報】完成"};
+let i=0;
+function show(){
+  const p=list[i], c=C[key(p)];
+  let stat="";
+  if(p.label==="進行中")stat=`<div class="stat">${p.progress_percent}<small>% 完了</small></div><div class="mbar"><i style="background:${c}" data-w="${p.progress_percent}"></i></div>`;
+  else if(isRecruiting(p))stat=`<div class="stat">あと${seatsLeft(p)}<small>人 募集</small></div>`;
+  else if(p.label==="完成！")stat=`<div class="stat" style="color:${c}">完成！<small style="color:#fff">おめでとう</small></div>`;
+  else stat=`<div class="stat" style="font-size:140px">準備中<small>${p.members.current}人で計画中</small></div>`;
+  document.getElementById("main").innerHTML=`<div class="kicker fade" style="background:${c}">${KICK[key(p)]}</div>
+    <div class="headline fade" style="animation-delay:.15s">${p.title}</div>${stat.replace(/class="(stat|mbar)"/g,'class="$1 fade" style="animation-delay:.3s"')}
+    <div class="qr fade" style="animation-delay:.45s">${qrWithRing(p.id,230,DWELL,c,"rgba(255,255,255,.2)")}<div style="margin-top:8px">くわしくは QR</div></div>`;
+  setTimeout(()=>document.querySelectorAll(".mbar i").forEach(b=>b.style.width=b.dataset.w+"%"),50);
+  const nx=[1,2,3].map(k=>list[(i+k)%list.length]);
+  document.getElementById("next").innerHTML=`<h3>このあとの話題</h3>`+nx.map(q=>`<div class="ni fade" style="border-color:${C[key(q)]}">${q.title}<small>${key(q)}</small></div>`).join("");
+  const lw=document.getElementById("lower"); lw.classList.remove("in");
+  setTimeout(()=>{document.getElementById("la").textContent=key(p);document.getElementById("lb").textContent=(isRecruiting(p)?p.weekly_hours+"　":"")+p.tags.map(t=>"#"+t).join("　");lw.classList.add("in");},900);
+  if(p.label==="完成！"){const f=document.getElementById("flash");f.classList.remove("go");void f.offsetWidth;f.classList.add("go");}
+  i=(i+1)%list.length;
+}
+document.getElementById("tick").textContent=list.map(p=>`■ ${key(p)}：${p.title}${isRecruiting(p)?"（"+recruitText(p)+"）":""}`).join("　　");
+document.getElementById("tick").textContent+="　　　"+document.getElementById("tick").textContent;
+startClock(document.getElementById("clock"));
+show(); setInterval(show,DWELL);
+</script></body></html>

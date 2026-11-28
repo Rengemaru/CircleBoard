@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>案1：スポットライト・ステージ — CircleBoard サイネージ</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #05070b;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+    font-feature-settings: "palt";
+    color: #f4f6fb;
+    user-select: none;
+  }
+  #viewport-frame {
+    position: relative;
+    width: 1920px; height: 1080px;
+    background: radial-gradient(circle at 28% 35%, #162238 0%, #0b101b 60%, #080b12 100%);
+    transform-origin: center center;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    padding: 28px 36px;
+    gap: 20px;
+    transition: padding 0.6s ease;
+  }
+
+  /* Header */
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 76px;
+    padding: 0 24px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 2px solid rgba(148, 163, 184, 0.22);
+    border-radius: 16px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 20px; }
+  .brand-logo { font-size: 44px; font-weight: 900; letter-spacing: -0.02em; color: #ffffff; }
+  .brand-sub { font-size: 38px; font-weight: 700; color: #38bdf8; }
+  .header-right { display: flex; align-items: center; gap: 28px; }
+  .live-pill {
+    display: flex; align-items: center; gap: 12px;
+    background: rgba(16, 185, 129, 0.16);
+    border: 2px solid #10b981;
+    padding: 6px 18px; border-radius: 999px;
+    font-size: 38px; font-weight: 800; color: #6ee7b7;
+  }
+  .live-dot {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 16px #10b981;
+    animation: pulseDot 1.6s infinite ease-in-out;
+  }
+  @keyframes pulseDot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.35); opacity: 0.55; }
+  }
+  .clock {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 48px; font-weight: 900; color: #f8fafc;
+    font-variant-numeric: tabular-nums;
+  }
+  .clock .sec { font-size: 38px; color: #94a3b8; }
+
+  /* Main layout: Left Spotlight (56%) + Right All-8 Dock (44%) */
+  .main-stage {
+    flex: 1; min-height: 0;
+    display: grid;
+    grid-template-columns: 1.24fr 1fr;
+    gap: 24px;
+  }
+
+  /* Left Spotlight Hero */
+  .spotlight-card {
+    position: relative;
+    border-radius: 24px;
+    padding: 34px 38px;
+    background: linear-gradient(145deg, rgba(30, 41, 59, 0.88) 0%, rgba(15, 23, 42, 0.96) 100%);
+    border: 4px solid #38bdf8;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), inset 0 0 40px rgba(56, 189, 248, 0.12);
+    display: flex; flex-direction: column; justify-content: space-between;
+    overflow: hidden;
+    transition: border-color 0.4s ease, box-shadow 0.4s ease;
+  }
+  .sp-top-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .sp-badges { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 40px; font-weight: 900;
+    padding: 8px 22px; border-radius: 12px;
+    line-height: 1.15;
+  }
+  .badge-recruiting { background: #10b981; color: #04130e; box-shadow: 0 0 24px rgba(16, 185, 129, 0.45); }
+  .badge-wanted { background: #f59e0b; color: #1a0f00; box-shadow: 0 0 24px rgba(245, 158, 11, 0.45); }
+  .badge-preparing { background: #a855f7; color: #ffffff; }
+  .badge-inprogress { background: #0ea5e9; color: #04131d; }
+  .badge-completed { background: #eab308; color: #181000; box-shadow: 0 0 28px rgba(234, 179, 8, 0.55); }
+
+  .sp-index-pill {
+    font-family: ui-monospace, "SF Mono", monospace;
+    font-size: 38px; font-weight: 900;
+    color: #cbd5e1;
+    background: rgba(255, 255, 255, 0.08);
+    padding: 6px 18px; border-radius: 12px;
+  }
+
+  .sp-title {
+    font-size: 66px; font-weight: 900;
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+    margin: 12px 0 8px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+
+  .sp-tags {
+    display: flex; flex-wrap: wrap; gap: 14px;
+  }
+  .tag-chip {
+    font-size: 38px; font-weight: 700;
+    color: #e2e8f0;
+    background: rgba(148, 163, 184, 0.18);
+    border: 2px solid rgba(148, 163, 184, 0.4);
+    padding: 6px 20px; border-radius: 10px;
+  }
+
+  /* Dynamic Status Box inside Spotlight */
+  .sp-metric-box {
+    background: rgba(9, 13, 22, 0.72);
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    border-radius: 18px;
+    padding: 22px 28px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .metric-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 20px; flex-wrap: wrap;
+  }
+  .metric-label { font-size: 38px; font-weight: 700; color: #94a3b8; }
+  .metric-val { font-size: 52px; font-weight: 900; color: #ffffff; font-variant-numeric: tabular-nums; }
+  .metric-highlight { color: #4ade80; }
+
+  /* Progress Bar in Spotlight */
+  .progress-wrap { display: flex; flex-direction: column; gap: 12px; }
+  .progress-header { display: flex; align-items: baseline; justify-content: space-between; }
+  .progress-pct {
+    font-family: ui-monospace, "SF Mono", monospace;
+    font-size: 64px; font-weight: 900; color: #38bdf8; line-height: 1;
+  }
+  .progress-track {
+    width: 100%; height: 42px;
+    background: rgba(255, 255, 255, 0.09);
+    border-radius: 999px;
+    overflow: hidden;
+    padding: 5px;
+    border: 2px solid rgba(56, 189, 248, 0.4);
+  }
+  .progress-fill {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #0284c7 0%, #38bdf8 55%, #6ee7b7 100%);
+    position: relative;
+    overflow: hidden;
+    transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .progress-fill::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.45) 50%, transparent 100%);
+    transform: translateX(-100%);
+    animation: shimmer 2.2s infinite;
+  }
+  @keyframes shimmer {
+    100% { transform: translateX(100%); }
+  }
+
+  /* Spotlight QR Footer */
+  .sp-qr-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 24px;
+    padding-top: 8px;
+  }
+  .sp-cta {
+    display: flex; flex-direction: column; gap: 10px;
+    flex: 1;
+  }
+  .sp-cta-main {
+    font-size: 40px; font-weight: 900; color: #f8fafc;
+  }
+  .sp-timer-bar-wrap {
+    display: flex; align-items: center; gap: 16px;
+  }
+  .sp-timer-text {
+    font-size: 38px; font-weight: 700; color: #94a3b8;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .sp-timer-track {
+    flex: 1; height: 16px;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 999px; overflow: hidden;
+  }
+  .sp-timer-fill {
+    height: 100%; background: #38bdf8;
+    width: 100%;
+    transition: width 0.2s linear;
+  }
+  .qr-big-box {
+    width: 210px; height: 210px;
+    background: #ffffff;
+    padding: 12px;
+    border-radius: 16px;
+    box-shadow: 0 0 32px rgba(255, 255, 255, 0.25);
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* Right All-8 Dock */
+  .dock-panel {
+    display: flex; flex-direction: column;
+    gap: 9px;
+    min-height: 0;
+  }
+  .dock-item {
+    flex: 1; min-height: 0;
+    display: grid;
+    grid-template-columns: 56px 1fr auto 92px;
+    align-items: center;
+    gap: 14px;
+    padding: 6px 14px;
+    background: rgba(30, 41, 59, 0.52);
+    border: 2px solid rgba(148, 163, 184, 0.22);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+  .dock-item.active {
+    background: rgba(56, 189, 248, 0.22);
+    border: 3px solid #38bdf8;
+    transform: translateX(-8px);
+    box-shadow: 0 8px 24px rgba(56, 189, 248, 0.28);
+  }
+  .dock-num {
+    font-family: ui-monospace, "SF Mono", monospace;
+    font-size: 38px; font-weight: 900;
+    color: #94a3b8; text-align: center;
+  }
+  .dock-item.active .dock-num { color: #38bdf8; }
+  .dock-main {
+    min-width: 0;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .dock-title-row {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .dock-title {
+    font-size: 38px; font-weight: 800;
+    color: #f8fafc;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    line-height: 1.15;
+  }
+  .dock-status {
+    display: flex; flex-direction: column; align-items: flex-end; justify-content: center;
+    gap: 4px;
+  }
+  .dock-pill {
+    font-size: 38px; font-weight: 900;
+    padding: 2px 12px; border-radius: 8px;
+    white-space: nowrap; line-height: 1.1;
+  }
+  .dock-mini-bar {
+    width: 140px; height: 12px;
+    background: rgba(255,255,255,0.14);
+    border-radius: 999px; overflow: hidden;
+  }
+  .dock-mini-fill {
+    height: 100%; background: #38bdf8;
+  }
+  .dock-qr {
+    width: 84px; height: 84px;
+    background: #ffffff;
+    padding: 5px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+</style>
+</head>
+<body>
+<div id="viewport-frame">
+  <header class="header">
+    <div class="brand">
+      <div class="brand-logo">CircleBoard</div>
+      <div class="brand-sub">プロジェクト掲示板 — 全8企画</div>
+    </div>
+    <div class="header-right">
+      <div class="live-pill"><span class="live-dot"></span>右の一覧QRは常時スキャン可</div>
+      <div class="clock" id="clock">15:42<span class="sec">:00</span></div>
+    </div>
+  </header>
+
+  <main class="main-stage">
+    <!-- Left Spotlight -->
+    <section class="spotlight-card" id="spotlight-card">
+      <div class="sp-top-bar">
+        <div class="sp-badges" id="sp-badges"></div>
+        <div class="sp-index-pill" id="sp-index">#1 / 8</div>
+      </div>
+
+      <div>
+        <h1 class="sp-title" id="sp-title">技術書の感想共有アプリ</h1>
+        <div class="sp-tags" id="sp-tags"></div>
+      </div>
+
+      <div class="sp-metric-box" id="sp-metric-box"></div>
+
+      <div class="sp-qr-row">
+        <div class="sp-cta">
+          <div class="sp-cta-main">スマホでQRを読んで詳細・参加へ →</div>
+          <div class="sp-timer-bar-wrap">
+            <span class="sp-timer-text" id="sp-timer-text">次の企画まで 10秒</span>
+            <div class="sp-timer-track">
+              <div class="sp-timer-fill" id="sp-timer-fill"></div>
+            </div>
+          </div>
+        </div>
+        <div class="qr-big-box" id="sp-qr"></div>
+      </div>
+    </section>
+
+    <!-- Right All-8 Constant Dock -->
+    <aside class="dock-panel" id="dock-panel"></aside>
+  </main>
+</div>
+
+<script>
+const RAW_PROJECTS = [
+  { "id": 1, "title": "技術書の感想共有アプリ", "label": "募集中", "member_wanted": false,
+    "weekly_hours": "週2〜3時間", "members": { "current": 2, "capacity": 5 },
+    "progress_percent": null, "tags": ["Web", "React"], "last_activity_at": "2026-11-28T18:00:00+09:00",
+    "detail_url": "https://example.com/projects/1" },
+  { "id": 2, "title": "2Dアクションゲーム「コインラン」", "label": "募集中", "member_wanted": false,
+    "weekly_hours": "週3時間", "members": { "current": 1, "capacity": 4 },
+    "progress_percent": null, "tags": ["ゲーム", "Unity"], "last_activity_at": "2026-11-27T12:00:00+09:00",
+    "detail_url": "https://example.com/projects/2" },
+  { "id": 3, "title": "部室の入退室ログ", "label": "進行中", "member_wanted": true,
+    "weekly_hours": "週2時間", "members": { "current": 3, "capacity": 5 },
+    "progress_percent": 45, "tags": ["IoT", "Raspberry Pi"], "last_activity_at": "2026-11-28T21:00:00+09:00",
+    "detail_url": "https://example.com/projects/3" },
+  { "id": 4, "title": "VR脱出ゲーム", "label": "準備中", "member_wanted": false,
+    "weekly_hours": null, "members": { "current": 4, "capacity": null },
+    "progress_percent": null, "tags": ["XR", "Unity"], "last_activity_at": "2026-11-26T15:00:00+09:00",
+    "detail_url": "https://example.com/projects/4" },
+  { "id": 5, "title": "学園祭スタンプラリーアプリ", "label": "進行中", "member_wanted": false,
+    "weekly_hours": null, "members": { "current": 5, "capacity": null },
+    "progress_percent": 72, "tags": ["Flutter", "モバイル"], "last_activity_at": "2026-11-29T09:00:00+09:00",
+    "detail_url": "https://example.com/projects/5" },
+  { "id": 6, "title": "勉強会リマインダーBot", "label": "進行中", "member_wanted": false,
+    "weekly_hours": null, "members": { "current": 2, "capacity": null },
+    "progress_percent": 30, "tags": ["Python", "Discord"], "last_activity_at": "2026-11-27T20:00:00+09:00",
+    "detail_url": "https://example.com/projects/6" },
+  { "id": 7, "title": "サークル紹介サイトのリニューアル", "label": "進行中", "member_wanted": false,
+    "weekly_hours": null, "members": { "current": 3, "capacity": null },
+    "progress_percent": 88, "tags": ["Web", "デザイン"], "last_activity_at": "2026-11-25T17:00:00+09:00",
+    "detail_url": "https://example.com/projects/7" },
+  { "id": 8, "title": "ハッカソン出場チーム", "label": "完成！", "member_wanted": false,
+    "weekly_hours": null, "members": { "current": 4, "capacity": null },
+    "progress_percent": 100, "tags": ["ハッカソン"], "completed_at": "2026-11-27T19:00:00+09:00",
+    "detail_url": "https://example.com/projects/8" }
+];
+
+// 並び順: 募集中 → メンバー募集 → 準備中 → 進行中（最近動いた順） → 完成！
+function sortRank(p) {
+  if (p.label === "募集中") return 1;
+  if (p.member_wanted) return 2;
+  if (p.label === "準備中") return 3;
+  if (p.label === "進行中") return 4;
+  if (p.label === "完成！") return 5;
+  return 6;
+}
+
+const PROJECTS = [...RAW_PROJECTS].sort((a, b) => {
+  const rA = sortRank(a), rB = sortRank(b);
+  if (rA !== rB) return rA - rB;
+  const tA = new Date(a.last_activity_at || a.completed_at || 0).getTime();
+  const tB = new Date(b.last_activity_at || b.completed_at || 0).getTime();
+  return tB - tA;
+});
+
+function makeQrSvg(seed) {
+  let cells = "";
+  const s = seed * 37 + 13;
+  for (let r = 0; r < 11; r++) {
+    for (let c = 0; c < 11; c++) {
+      const inTL = r < 3 && c < 3;
+      const inTR = r < 3 && c > 7;
+      const inBL = r > 7 && c < 3;
+      if (inTL || inTR || inBL) continue;
+      if (((r * 17 + c * 31 + s) % 7) < 4) {
+        cells += `<rect x="${c*8+6}" y="${r*8+6}" width="7" height="7" fill="#0b101b"/>`;
+      }
+    }
+  }
+  return `<svg viewBox="0 0 100 100" width="100%" height="100%">
+    <rect width="100" height="100" fill="#ffffff"/>
+    <rect x="6" y="6" width="22" height="22" fill="none" stroke="#0b101b" stroke-width="5"/>
+    <rect x="12" y="12" width="10" height="10" fill="#0b101b"/>
+    <rect x="72" y="6" width="22" height="22" fill="none" stroke="#0b101b" stroke-width="5"/>
+    <rect x="78" y="12" width="10" height="10" fill="#0b101b"/>
+    <rect x="6" y="72" width="22" height="22" fill="none" stroke="#0b101b" stroke-width="5"/>
+    <rect x="12" y="78" width="10" height="10" fill="#0b101b"/>
+    ${cells}
+  </svg>`;
+}
+
+function badgeClass(label) {
+  if (label === "募集中") return "badge-recruiting";
+  if (label === "準備中") return "badge-preparing";
+  if (label === "進行中") return "badge-inprogress";
+  if (label === "完成！") return "badge-completed";
+  return "badge-inprogress";
+}
+
+function accentColor(p) {
+  if (p.label === "募集中") return "#10b981";
+  if (p.member_wanted) return "#f59e0b";
+  if (p.label === "準備中") return "#a855f7";
+  if (p.label === "完成！") return "#eab308";
+  return "#38bdf8";
+}
+
+let activeIdx = 0;
+const DWELL_MS = 10000;
+let elapsedMs = 0;
+
+function renderDock() {
+  const dock = document.getElementById("dock-panel");
+  dock.innerHTML = PROJECTS.map((p, idx) => {
+    const isRec = p.label === "募集中" || p.member_wanted;
+    const pillBg = accentColor(p);
+    const pillText = p.member_wanted ? `${p.label}・募集` : p.label;
+    const subMetric = p.label === "進行中"
+      ? `<div class="dock-mini-bar"><div class="dock-mini-fill" style="width:${p.progress_percent}%;background:${pillBg}"></div></div>`
+      : (isRec ? `<span style="font-size:38px;font-weight:800;color:#cbd5e1">${p.members.current}/${p.members.capacity}名</span>` : "");
+    return `
+      <div class="dock-item ${idx === activeIdx ? 'active' : ''}" onclick="selectProject(${idx})">
+        <div class="dock-num">${idx + 1}</div>
+        <div class="dock-main">
+          <div class="dock-title-row">
+            <div class="dock-title">${p.title}</div>
+          </div>
+        </div>
+        <div class="dock-status">
+          <span class="dock-pill" style="background:${pillBg};color:#050811">${pillText}</span>
+          ${subMetric}
+        </div>
+        <div class="dock-qr">${makeQrSvg(p.id)}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderSpotlight() {
+  const p = PROJECTS[activeIdx];
+  const card = document.getElementById("spotlight-card");
+  const color = accentColor(p);
+  card.style.borderColor = color;
+
+  let badgesHtml = `<span class="badge ${badgeClass(p.label)}">${p.label}</span>`;
+  if (p.member_wanted) {
+    badgesHtml += `<span class="badge badge-wanted">メンバー募集</span>`;
+  }
+  document.getElementById("sp-badges").innerHTML = badgesHtml;
+  document.getElementById("sp-index").textContent = `企画 ${activeIdx + 1} / ${PROJECTS.length}`;
+  document.getElementById("sp-title").textContent = p.title;
+  document.getElementById("sp-tags").innerHTML = p.tags.map(t => `<span class="tag-chip">#${t}</span>`).join("");
+
+  const box = document.getElementById("sp-metric-box");
+  let metricHtml = "";
+  const isRecruiting = p.label === "募集中" || p.member_wanted;
+
+  if (isRecruiting) {
+    const leftSeats = p.members.capacity - p.members.current;
+    metricHtml += `
+      <div class="metric-row">
+        <div>
+          <div class="metric-label">週に使う時間の目安</div>
+          <div class="metric-val">${p.weekly_hours}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="metric-label">参加人数（今 / 定員）</div>
+          <div class="metric-val">${p.members.current} / ${p.members.capacity}名 <span class="metric-highlight">（あと${leftSeats}枠！）</span></div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (p.label === "進行中") {
+    metricHtml += `
+      <div class="progress-wrap">
+        <div class="progress-header">
+          <span class="metric-label">現在の進み具合</span>
+          <span class="progress-pct">${p.progress_percent}%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" style="width:${p.progress_percent}%"></div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (p.label === "準備中") {
+    metricHtml += `
+      <div class="metric-row">
+        <div class="metric-label">ステータス</div>
+        <div class="metric-val" style="color:#d8b4fe">メンバーが集まり、計画を立てています</div>
+      </div>
+    `;
+  }
+
+  if (p.label === "完成！") {
+    metricHtml += `
+      <div class="progress-wrap">
+        <div class="progress-header">
+          <span class="metric-label" style="color:#fde047">🎉 リリース完了（完成から7日間限定表示）</span>
+          <span class="progress-pct" style="color:#fde047">100%</span>
+        </div>
+        <div class="progress-track" style="border-color:#eab308">
+          <div class="progress-fill" style="width:100%;background:linear-gradient(90deg,#ca8a04,#fde047)"></div>
+        </div>
+      </div>
+    `;
+  }
+
+  box.innerHTML = metricHtml;
+  document.getElementById("sp-qr").innerHTML = makeQrSvg(p.id);
+}
+
+function selectProject(idx) {
+  activeIdx = idx;
+  elapsedMs = 0;
+  renderSpotlight();
+  renderDock();
+}
+
+setInterval(() => {
+  elapsedMs += 200;
+  if (elapsedMs >= DWELL_MS) {
+    activeIdx = (activeIdx + 1) % PROJECTS.length;
+    elapsedMs = 0;
+    renderSpotlight();
+    renderDock();
+  }
+  const remainSec = Math.ceil((DWELL_MS - elapsedMs) / 1000);
+  document.getElementById("sp-timer-text").textContent = `次の企画まで ${remainSec}秒`;
+  document.getElementById("sp-timer-fill").style.width = `${((DWELL_MS - elapsedMs) / DWELL_MS) * 100}%`;
+}, 200);
+
+function updateClock() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  const ss = String(now.getSeconds()).padStart(2, "0");
+  document.getElementById("clock").innerHTML = `${hh}:${mm}<span class="sec">:${ss}</span>`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// 60秒ごとの焼き付き防止ピクセルシフト＆データ再取得シミュレーション
+const OFFSETS = [{x:0,y:0},{x:3,y:0},{x:3,y:3},{x:0,y:3}];
+let shiftStep = 0;
+setInterval(() => {
+  shiftStep = (shiftStep + 1) % OFFSETS.length;
+  const o = OFFSETS[shiftStep];
+  const frame = document.getElementById("viewport-frame");
+  frame.style.paddingTop = `${28 + o.y}px`;
+  frame.style.paddingBottom = `${28 - o.y}px`;
+  frame.style.paddingLeft = `${36 + o.x}px`;
+  frame.style.paddingRight = `${36 - o.x}px`;
+}, 60000);
+
+function fitViewport() {
+  const frame = document.getElementById("viewport-frame");
+  const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+  frame.style.transform = `scale(${scale})`;
+}
+window.addEventListener("resize", fitViewport);
+fitViewport();
+renderSpotlight();
+renderDock();
+</script>
+</body>
+</html>

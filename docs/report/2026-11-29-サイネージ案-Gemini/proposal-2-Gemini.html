@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>案2：スプリットフラップ・ターミナル — CircleBoard サイネージ</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #050506;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+    font-feature-settings: "palt";
+    color: #f4f1ea;
+    user-select: none;
+  }
+  #viewport-frame {
+    position: relative;
+    width: 1920px; height: 1080px;
+    background: #101114;
+    border: 10px solid #1f2128;
+    transform-origin: center center;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    padding: 20px 28px;
+    gap: 14px;
+  }
+
+  /* Airport Departure Header + Featured QR Banner */
+  .terminal-top {
+    display: grid;
+    grid-template-columns: 1fr 680px;
+    gap: 20px;
+    height: 158px;
+  }
+  .board-brand {
+    background: #17191e;
+    border: 2px solid #2e323d;
+    border-radius: 12px;
+    padding: 16px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .flap-title-wrap { display: flex; flex-direction: column; gap: 8px; }
+  .flap-header-tag {
+    display: inline-flex; align-items: center; gap: 12px;
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 38px; font-weight: 900; color: #facc15;
+    letter-spacing: 0.06em;
+  }
+  .board-main-h1 {
+    font-size: 46px; font-weight: 900; color: #ffffff;
+    letter-spacing: -0.01em;
+  }
+  .board-clock-box {
+    text-align: right;
+    background: #0b0c0e;
+    border: 2px solid #333846;
+    padding: 12px 20px; border-radius: 10px;
+  }
+  .board-clock {
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 52px; font-weight: 900; color: #facc15;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .board-sub { font-size: 38px; color: #9ca3af; margin-top: 6px; font-weight: 700; }
+
+  /* Pickup Flap QR Card in Header */
+  .pickup-flap-box {
+    background: #1c1f26;
+    border: 3px solid #facc15;
+    border-radius: 12px;
+    padding: 10px 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .pickup-info { min-width: 0; flex: 1; }
+  .pickup-eyebrow {
+    font-size: 38px; font-weight: 900; color: #facc15; line-height: 1.1;
+  }
+  .pickup-name {
+    font-size: 40px; font-weight: 900; color: #ffffff;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin-top: 4px;
+  }
+  .pickup-qr {
+    width: 132px; height: 132px;
+    background: #ffffff; padding: 6px; border-radius: 8px;
+    flex-shrink: 0;
+  }
+
+  /* Departure Table Rows (All 8 projects) */
+  .flap-table {
+    flex: 1; min-height: 0;
+    display: flex; flex-direction: column;
+    gap: 8px;
+  }
+  .flap-row {
+    flex: 1; min-height: 0;
+    display: grid;
+    grid-template-columns: 54px 285px 1fr 235px 380px 92px;
+    align-items: center;
+    gap: 12px;
+    padding: 0 14px;
+    background: #17191f;
+    border: 2px solid #2b2f3a;
+    border-radius: 10px;
+    position: relative;
+    overflow: hidden;
+    perspective: 700px;
+    transition: border-color 0.3s ease, background 0.3s ease;
+  }
+  /* Split-flap mechanical horizontal seam */
+  .flap-row::after {
+    content: "";
+    position: absolute; left: 0; right: 104px; top: 50%;
+    height: 2px;
+    background: rgba(0, 0, 0, 0.65);
+    pointer-events: none;
+  }
+  .flap-row.active-row {
+    background: #232733;
+    border: 3px solid #facc15;
+    box-shadow: 0 0 24px rgba(250, 204, 21, 0.25);
+  }
+  .flap-cell {
+    display: flex; align-items: center;
+    transform-origin: center center;
+  }
+  .flipping .flap-cell {
+    animation: mechanicalFlip 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  @keyframes mechanicalFlip {
+    0% { transform: rotateX(0deg); }
+    45% { transform: rotateX(-88deg); filter: brightness(0.4); }
+    55% { transform: rotateX(88deg); filter: brightness(1.4); }
+    100% { transform: rotateX(0deg); }
+  }
+
+  .row-no {
+    font-family: ui-monospace, "SF Mono", monospace;
+    font-size: 38px; font-weight: 900; color: #9ca3af;
+    justify-content: center;
+  }
+  .active-row .row-no { color: #facc15; }
+
+  .flap-badges {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .flap-badge {
+    display: inline-block;
+    font-size: 38px; font-weight: 900;
+    padding: 4px 12px; border-radius: 6px;
+    line-height: 1.1; white-space: nowrap;
+  }
+  .fb-rec { background: #22c55e; color: #05160b; }
+  .fb-want { background: #f59e0b; color: #190e00; }
+  .fb-prep { background: #a855f7; color: #ffffff; }
+  .fb-prog { background: #38bdf8; color: #031521; }
+  .fb-done { background: #facc15; color: #1a1400; }
+
+  .flap-title {
+    font-size: 41px; font-weight: 900; color: #f8fafc;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .flap-tags {
+    display: flex; gap: 8px; overflow: hidden;
+  }
+  .flap-tag {
+    font-size: 38px; font-weight: 700;
+    color: #d1d5db;
+    background: #0d0f13;
+    border: 1px solid #374151;
+    padding: 2px 10px; border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  /* Flap Progress or Recruiting Metric */
+  .flap-metric {
+    display: flex; align-items: center; justify-content: flex-end; gap: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .flap-blocks {
+    display: flex; gap: 4px;
+  }
+  .f-blk {
+    width: 16px; height: 34px;
+    border-radius: 3px;
+    background: #262934;
+  }
+  .f-blk.on { background: #38bdf8; box-shadow: 0 0 8px rgba(56, 189, 248, 0.5); }
+  .f-blk.done { background: #facc15; box-shadow: 0 0 8px rgba(250, 204, 21, 0.6); }
+  .flap-pct-txt {
+    font-family: ui-monospace, "SF Mono", monospace;
+    font-size: 40px; font-weight: 900; color: #38bdf8;
+    min-width: 105px; text-align: right;
+  }
+  .flap-rec-txt {
+    font-size: 38px; font-weight: 900; color: #4ade80;
+    white-space: nowrap;
+  }
+
+  .row-qr {
+    width: 84px; height: 84px;
+    background: #ffffff; padding: 4px; border-radius: 6px;
+    flex-shrink: 0;
+    z-index: 2;
+  }
+</style>
+</head>
+<body>
+<div id="viewport-frame">
+  <header class="terminal-top">
+    <div class="board-brand">
+      <div class="flap-title-wrap">
+        <div class="flap-header-tag">✈ DEPARTURES / CIRCLEBOARD PROJECTS</div>
+        <h1 class="board-main-h1">部室プロジェクト発車標（全8件常時表示）</h1>
+      </div>
+      <div class="board-clock-box">
+        <div class="board-clock" id="clock">15:42:00</div>
+        <div class="board-sub" id="cycle-hint">6秒ごとに行フラップ更新</div>
+      </div>
+    </div>
+
+    <div class="pickup-flap-box" id="pickup-box">
+      <div class="pickup-info">
+        <div class="pickup-eyebrow" id="pickup-eyebrow">▶ PICKUP #1 [募集中]</div>
+        <div class="pickup-name" id="pickup-name">技術書の感想共有アプリ</div>
+      </div>
+      <div class="pickup-qr" id="pickup-qr"></div>
+    </div>
+  </header>
+
+  <main class="flap-table" id="flap-table"></main>
+</div>
+
+<script>
+const RAW_PROJECTS = [
+  { "id": 1, "title": "技術書の感想共有アプリ", "label": "募集中", "member_wanted": false,
+    "weekly_hours": "週2〜3時間", "members": { "current": 2, "capacity": 5 },
+    "progress_percent": null, "tags": ["Web", "React"], "last_activity_at": "2026-11-28T18:00:00+09:00",
+    "detail_url": "https://example.com/projects/1" },
+  { "id": 2, "title": "2Dアクションゲーム「コインラン」", "label": "募集中", "member_wanted": false,
+    "weekly_hours": "週3時間", "members": { "current": 1, "capacity": 4 },
+    "progress_percent": null, "tags": ["ゲーム", "Unity"], "last_activity_at": "2026-11-27T12:00:00+09:00",
+    "detail_url": "https://example.com/projects/2" },
+  { "id": 3, "title": "部室の入退室ログ", "label": "進行中", "member_wanted": true,
+    "weekly_hours": "週2時間", "members": { "current": 3, "capacity": 5 },
+    "progress_percent": 45, "tags": ["IoT", "Raspberry Pi"], "last_activity_at": "2026-11-28T21:00:00+09:00",
+    "detail_url": "https://example.com/projects/3" },
+  { "id": 4, "title": "VR脱出ゲーム", "label": "準備中", "member_wanted": false,
+    "weekly_hours": null, "members": { "current": 4, "capacity": null },
+    "progress_percent": null, "tags": ["XR", "Unity"], "last_activity_at": "2026-11-26T15:00:00+09:00",
+    "detail_url": "https://example.com/projects/4" },
+  { "id": 5, "title": "学園祭スタンプラリーアプリ", "label": "進行中", "member_wanted": false,
+    "weekly_hours": null, "members": { "current": 5, "capacity": null },
+    "progress_percent": 72, "tags": ["Flutter", "モバイル"], "last_activity_at": "2026-11-29T09:00:00+09:00",
+    "detail_url": "https://example.com/projects/5" },
+  { "id": 6, "title": "勉強会リマインダーBot", "label": "進行中", "member_wanted": false,
+    "weekly_hours": null, "members": { "current": 2, "capacity": null },
+    "progress_percent": 30, "tags": ["Python", "Discord"], "last_activity_at": "2026-11-27T20:00:00+09:00",
+    "detail_url": "https://example.com/projects/6" },
+  { "id": 7, "title": "サークル紹介サイトのリニューアル", "label": "進行中", "member_wanted": false,
+    "weekly_hours": null, "members": { "current": 3, "capacity": null },
+    "progress_percent": 88, "tags": ["Web", "デザイン"], "last_activity_at": "2026-11-25T17:00:00+09:00",
+    "detail_url": "https://example.com/projects/7" },
+  { "id": 8, "title": "ハッカソン出場チーム", "label": "完成！", "member_wanted": false,
+    "weekly_hours": null, "members": { "current": 4, "capacity": null },
+    "progress_percent": 100, "tags": ["ハッカソン"], "completed_at": "2026-11-27T19:00:00+09:00",
+    "detail_url": "https://example.com/projects/8" }
+];
+
+function sortRank(p) {
+  if (p.label === "募集中") return 1;
+  if (p.member_wanted) return 2;
+  if (p.label === "準備中") return 3;
+  if (p.label === "進行中") return 4;
+  if (p.label === "完成！") return 5;
+  return 6;
+}
+
+const PROJECTS = [...RAW_PROJECTS].sort((a, b) => {
+  const rA = sortRank(a), rB = sortRank(b);
+  if (rA !== rB) return rA - rB;
+  const tA = new Date(a.last_activity_at || a.completed_at || 0).getTime();
+  const tB = new Date(b.last_activity_at || b.completed_at || 0).getTime();
+  return tB - tA;
+});
+
+function makeQrSvg(seed) {
+  let cells = "";
+  const s = seed * 41 + 9;
+  for (let r = 0; r < 11; r++) {
+    for (let c = 0; c < 11; c++) {
+      if ((r < 3 && c < 3) || (r < 3 && c > 7) || (r > 7 && c < 3)) continue;
+      if (((r * 19 + c * 29 + s) % 7) < 4) {
+        cells += `<rect x="${c*8+6}" y="${r*8+6}" width="7" height="7" fill="#101114"/>`;
+      }
+    }
+  }
+  return `<svg viewBox="0 0 100 100" width="100%" height="100%">
+    <rect width="100" height="100" fill="#ffffff"/>
+    <rect x="6" y="6" width="22" height="22" fill="none" stroke="#101114" stroke-width="5"/>
+    <rect x="12" y="12" width="10" height="10" fill="#101114"/>
+    <rect x="72" y="6" width="22" height="22" fill="none" stroke="#101114" stroke-width="5"/>
+    <rect x="78" y="12" width="10" height="10" fill="#101114"/>
+    <rect x="6" y="72" width="22" height="22" fill="none" stroke="#101114" stroke-width="5"/>
+    <rect x="12" y="78" width="10" height="10" fill="#101114"/>
+    ${cells}
+  </svg>`;
+}
+
+function fbClass(label) {
+  if (label === "募集中") return "fb-rec";
+  if (label === "準備中") return "fb-prep";
+  if (label === "進行中") return "fb-prog";
+  if (label === "完成！") return "fb-done";
+  return "fb-prog";
+}
+
+function renderBlocks(pct, isDone) {
+  const filled = Math.round((pct || 0) / 10);
+  let html = '<div class="flap-blocks">';
+  for (let i = 0; i < 10; i++) {
+    const cls = i < filled ? (isDone ? "f-blk done" : "f-blk on") : "f-blk";
+    html += `<span class="${cls}"></span>`;
+  }
+  html += "</div>";
+  return html;
+}
+
+let activeRow = 0;
+
+function renderTable() {
+  const table = document.getElementById("flap-table");
+  table.innerHTML = PROJECTS.map((p, idx) => {
+    let badgeHtml = `<span class="flap-badge ${fbClass(p.label)}">${p.label}</span>`;
+    if (p.member_wanted) {
+      badgeHtml += `<span class="flap-badge fb-want">メンバー募集</span>`;
+    }
+
+    let metricCol = "";
+    if (p.label === "募集中") {
+      metricCol = `<span class="flap-rec-txt">${p.weekly_hours}・${p.members.current}/${p.members.capacity}名</span>`;
+    } else if (p.member_wanted && p.label === "進行中") {
+      metricCol = `
+        <span class="flap-rec-txt" style="color:#fbbf24">${p.weekly_hours}・${p.members.current}/${p.members.capacity}名</span>
+        <span class="flap-pct-txt" style="min-width:85px">${p.progress_percent}%</span>
+      `;
+    } else if (p.label === "進行中") {
+      metricCol = `${renderBlocks(p.progress_percent, false)}<span class="flap-pct-txt">${p.progress_percent}%</span>`;
+    } else if (p.label === "完成！") {
+      metricCol = `${renderBlocks(100, true)}<span class="flap-pct-txt" style="color:#facc15">100%</span>`;
+    } else {
+      metricCol = `<span style="font-size:38px;font-weight:800;color:#d8b4fe">計画策定中</span>`;
+    }
+
+    return `
+      <div class="flap-row ${idx === activeRow ? 'active-row' : ''}" id="flap-row-${idx}">
+        <div class="flap-cell row-no">${idx + 1}</div>
+        <div class="flap-cell flap-badges">${badgeHtml}</div>
+        <div class="flap-cell"><div class="flap-title">${p.title}</div></div>
+        <div class="flap-cell flap-tags">${p.tags.map(t => `<span class="flap-tag">${t}</span>`).join("")}</div>
+        <div class="flap-cell flap-metric">${metricCol}</div>
+        <div class="row-qr">${makeQrSvg(p.id)}</div>
+      </div>
+    `;
+  }).join("");
+  updatePickup();
+}
+
+function updatePickup() {
+  const p = PROJECTS[activeRow];
+  const st = p.member_wanted ? `${p.label} / メンバー募集` : p.label;
+  document.getElementById("pickup-eyebrow").textContent = `▶ PICKUP #${activeRow + 1} [${st}]`;
+  document.getElementById("pickup-name").textContent = p.title;
+  document.getElementById("pickup-qr").innerHTML = makeQrSvg(p.id);
+}
+
+setInterval(() => {
+  const prevRow = document.getElementById(`flap-row-${activeRow}`);
+  if (prevRow) prevRow.classList.remove("active-row");
+
+  activeRow = (activeRow + 1) % PROJECTS.length;
+  const nextRow = document.getElementById(`flap-row-${activeRow}`);
+  if (nextRow) {
+    nextRow.classList.add("active-row", "flipping");
+    setTimeout(() => nextRow.classList.remove("flipping"), 650);
+  }
+  updatePickup();
+}, 6000);
+
+function updateClock() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  const ss = String(now.getSeconds()).padStart(2, "0");
+  document.getElementById("clock").textContent = `${hh}:${mm}:${ss}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+const OFFSETS = [{x:0,y:0},{x:2,y:0},{x:2,y:2},{x:0,y:2}];
+let shiftStep = 0;
+setInterval(() => {
+  shiftStep = (shiftStep + 1) % OFFSETS.length;
+  const o = OFFSETS[shiftStep];
+  const frame = document.getElementById("viewport-frame");
+  frame.style.padding = `${20+o.y}px ${28-o.x}px ${20-o.y}px ${28+o.x}px`;
+}, 60000);
+
+function fitViewport() {
+  const frame = document.getElementById("viewport-frame");
+  const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+  frame.style.transform = `scale(${scale})`;
+}
+window.addEventListener("resize", fitViewport);
+fitViewport();
+renderTable();
+</script>
+</body>
+</html>

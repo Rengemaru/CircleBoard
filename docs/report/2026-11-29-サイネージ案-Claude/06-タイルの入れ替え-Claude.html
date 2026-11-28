@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>案6 タイルの入れ替え</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+#stage{position:fixed;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;background:#efebe3;color:#1c1917;
+  font-family:"Hiragino Sans","Noto Sans JP",sans-serif;font-weight:700}
+.burn{position:absolute;inset:0;transform:var(--burn,none);transition:transform 2s}
+.grid{position:absolute;inset:50px 56px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);gap:26px}
+.tile{background:#fff;border-radius:36px;padding:28px 30px;position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(60,40,10,.08);
+  opacity:0;transform:scale(.94);transition:opacity .5s,transform .5s cubic-bezier(.2,.8,.2,1)}
+.tile.in{opacity:1;transform:none}
+.hero{grid-column:1/span 2;grid-row:1/span 2;padding:46px 50px;color:#fff}
+.chip{display:inline-block;font-size:30px;font-weight:900;color:#fff;padding:4px 18px;border-radius:999px;margin-right:10px}
+.hero .chip{font-size:40px;background:rgba(255,255,255,.22)!important;padding:6px 24px}
+.t-s{font-size:38px;line-height:1.25;margin-top:14px;padding-right:0;font-weight:900;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.t-h{font-size:78px;line-height:1.15;margin-top:26px;font-weight:900;width:560px}
+.ring{position:absolute}
+.ring text{font-family:"Hiragino Sans",sans-serif;font-weight:900}
+.mini{position:absolute;right:22px;bottom:18px}.mini .ring,.big .ring{position:static;display:block}
+.big{position:absolute;right:46px;top:56px}
+.seats{display:flex;gap:12px;margin-top:30px}
+.seats i{width:52px;height:52px;border-radius:50%;background:#fff}
+.seats i.e{background:transparent;box-shadow:inset 0 0 0 6px rgba(255,255,255,.7)}
+.meta{font-size:40px;margin-top:20px;opacity:.95}
+.hero .qr{position:absolute;right:46px;bottom:40px}
+.hero .tags{position:absolute;left:50px;bottom:48px;font-size:36px;opacity:.85}
+.sum{background:#1c1917;color:#fff;display:flex;flex-direction:column;justify-content:space-between}
+.sum .clock{font-size:96px;font-weight:900;font-family:"SF Mono",Menlo,monospace}
+.sum .l{font-size:36px;line-height:1.6}
+.sub{font-size:32px;color:#78716c;margin-top:10px}
+</style></head><body>
+<div id="stage"><div class="burn"><div class="grid" id="grid"></div></div></div>
+<script>
+// ===== 共通部分（全案で同じ。1ファイルで完結させるため各HTMLに埋め込む） =====
+const DATA = [
+  { id: 1, title: "技術書の感想共有アプリ", label: "募集中", member_wanted: false, weekly_hours: "週2〜3時間", members: { current: 2, capacity: 5 }, progress_percent: null, tags: ["Web", "React"], last_activity_at: "2026-11-28T18:00:00+09:00" },
+  { id: 2, title: "2Dアクションゲーム「コインラン」", label: "募集中", member_wanted: false, weekly_hours: "週3時間", members: { current: 1, capacity: 4 }, progress_percent: null, tags: ["ゲーム", "Unity"], last_activity_at: "2026-11-27T12:00:00+09:00" },
+  { id: 3, title: "部室の入退室ログ", label: "進行中", member_wanted: true, weekly_hours: "週2時間", members: { current: 3, capacity: 5 }, progress_percent: 45, tags: ["IoT", "Raspberry Pi"], last_activity_at: "2026-11-28T21:00:00+09:00" },
+  { id: 4, title: "VR脱出ゲーム", label: "準備中", member_wanted: false, weekly_hours: null, members: { current: 4, capacity: null }, progress_percent: null, tags: ["XR", "Unity"], last_activity_at: "2026-11-26T15:00:00+09:00" },
+  { id: 5, title: "学園祭スタンプラリーアプリ", label: "進行中", member_wanted: false, weekly_hours: null, members: { current: 5, capacity: null }, progress_percent: 72, tags: ["Flutter", "モバイル"], last_activity_at: "2026-11-29T09:00:00+09:00" },
+  { id: 6, title: "勉強会リマインダーBot", label: "進行中", member_wanted: false, weekly_hours: null, members: { current: 2, capacity: null }, progress_percent: 30, tags: ["Python", "Discord"], last_activity_at: "2026-11-27T20:00:00+09:00" },
+  { id: 7, title: "サークル紹介サイトのリニューアル", label: "進行中", member_wanted: false, weekly_hours: null, members: { current: 3, capacity: null }, progress_percent: 88, tags: ["Web", "デザイン"], last_activity_at: "2026-11-25T17:00:00+09:00" },
+  { id: 8, title: "ハッカソン出場チーム", label: "完成！", member_wanted: false, weekly_hours: null, members: { current: 4, capacity: null }, progress_percent: 100, tags: ["ハッカソン"], completed_at: "2026-11-27T19:00:00+09:00" },
+];
+
+// 並び順：募集中 → メンバー募集 → 準備中 → 進行中（最近動いた順） → 完成！
+function rank(p) {
+  if (p.label === "募集中") return 0;
+  if (p.member_wanted) return 1;
+  if (p.label === "準備中") return 2;
+  if (p.label === "進行中") return 3;
+  return 4;
+}
+function sortedProjects() {
+  return [...DATA].sort((a, b) => rank(a) - rank(b) || (rank(a) === 3 ? new Date(b.last_activity_at) - new Date(a.last_activity_at) : 0));
+}
+function isRecruiting(p) { return p.label === "募集中" || p.member_wanted; }
+function seatsLeft(p) { return p.members.capacity ? p.members.capacity - p.members.current : null; }
+function recruitText(p) { return `${p.weekly_hours}・${p.members.current}/${p.members.capacity}名`; }
+
+// 1920×1080 の舞台を、16:9 のまま窓に合わせて縮める
+function fitStage() {
+  const s = document.getElementById("stage");
+  const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+  s.style.transform = `translate(-50%, -50%) scale(${k})`;
+}
+addEventListener("resize", fitStage);
+addEventListener("DOMContentLoaded", fitStage);
+
+// 焼き付き対策：60秒ごとに画面全体を数px ずらす
+(function burnIn() {
+  const offs = [[0, 0], [3, 0], [3, 3], [0, 3]];
+  let i = 0;
+  setInterval(() => {
+    i++;
+    const [x, y] = offs[i % offs.length];
+    document.documentElement.style.setProperty("--burn", `translate(${x}px, ${y}px)`);
+  }, 60000);
+})();
+
+// ダミーの QR（本番では本物の QR に置き換える）
+function qrSVG(seed, px, fg = "#111") {
+  const n = 25;
+  let x = seed * 7919 + 13;
+  const rnd = () => { x = (x * 9301 + 49297) % 233280; return x / 233280; };
+  const finder = (r, c) => (r < 8 && c < 8) || (r < 8 && c >= n - 8) || (r >= n - 8 && c < 8);
+  let cells = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    if (finder(r, c)) continue;
+    if (rnd() > 0.5) cells += `<rect x="${c}" y="${r}" width="1" height="1"/>`;
+  }
+  const f = (a, b) => `<rect x="${a}" y="${b}" width="7" height="7"/><rect x="${a + 1}" y="${b + 1}" width="5" height="5" fill="#fff"/><rect x="${a + 2}" y="${b + 2}" width="3" height="3"/>`;
+  return `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" width="${px}" height="${px}" shape-rendering="crispEdges" style="display:block;background:#fff"><g fill="${fg}">${cells}${f(0, 0)}${f(n - 7, 0)}${f(0, n - 7)}</g></svg>`;
+}
+
+// QR の周りの「残り時間の輪」。dwell ミリ秒で一周する
+function qrWithRing(seed, px, dwell, ringColor = "#fff", track = "rgba(255,255,255,.18)") {
+  const pad = 14;
+  return `<div class="qr-ring" style="--ring:${ringColor};--track:${track};width:${px + pad * 2}px;height:${px + pad * 2}px;animation-duration:${dwell}ms">
+    <div style="position:absolute;inset:${pad / 2}px;background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center">${qrSVG(seed, px - 4)}</div></div>`;
+}
+const RING_CSS = `
+@property --t { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.qr-ring { position: relative; border-radius: 18px; background: conic-gradient(var(--ring) var(--t), var(--track) 0); animation: ring linear forwards; }
+@keyframes ring { from { --t: 0deg; } to { --t: 360deg; } }`;
+document.head.insertAdjacentHTML("beforeend", `<style>${RING_CSS}</style>`);
+
+// 時計
+function startClock(el) {
+  const tick = () => { const d = new Date(); el.textContent = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  tick(); setInterval(tick, 1000);
+}
+
+</script>
+<script>
+const list=sortedProjects(), DWELL=9000;
+const C={"募集中":"#16a34a","メンバー募集":"#ea580c","準備中":"#7c3aed","進行中":"#2563eb","完成！":"#db2777"};
+const key=p=>p.member_wanted?"メンバー募集":p.label;
+function ring(p,size,color,track,textColor){
+  const r=size/2-12, L=2*Math.PI*r;
+  let pct=p.progress_percent, label=pct+"%";
+  if(p.label==="募集中"){pct=p.members.current/p.members.capacity*100;label=`あと${seatsLeft(p)}`;}
+  if(p.label==="準備中"){pct=0;label="準備";}
+  return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${track}" stroke-width="18"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="18" stroke-linecap="round"
+      stroke-dasharray="${L}" stroke-dashoffset="${L}" transform="rotate(-90 ${size/2} ${size/2})" data-to="${L*(1-pct/100)}" style="transition:stroke-dashoffset 1.4s .3s cubic-bezier(.3,.7,.2,1)"/>
+    <text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle" fill="${textColor}" font-size="${size*.24}">${label}</text></svg>`;
+}
+let i=0;
+function render(){
+  const g=document.getElementById("grid");
+  g.querySelectorAll(".tile").forEach(t=>t.classList.remove("in"));
+  setTimeout(()=>{
+    const order=[...list.slice(i),...list.slice(0,i)], h=order[0], hc=C[key(h)];
+    const labels=[h.label,...(h.member_wanted?["メンバー募集"]:[])].map(t=>`<span class="chip">${t}</span>`).join("");
+    let hb="";
+    if(isRecruiting(h)){hb=`<div class="seats">${Array.from({length:h.members.capacity},(_,k)=>`<i class="${k<h.members.current?'':'e'}"></i>`).join("")}</div><div class="meta">あと${seatsLeft(h)}人・${h.weekly_hours}</div>`;}
+    let html=`<div class="tile hero" style="background:linear-gradient(135deg,${hc},${hc}cc)">${labels}<div class="t-h">${h.title}</div>${hb}
+      ${h.label==="進行中"||h.label==="完成！"?`<div class="big ring-wrap">${ring(h,300,"#fff","rgba(255,255,255,.25)","#fff")}</div>`:""}
+      <div class="tags">${h.tags.map(t=>"#"+t).join("　")}</div><div class="qr">${qrWithRing(h.id,220,DWELL,"#fff","rgba(255,255,255,.3)")}</div></div>`;
+    order.slice(1).forEach(p=>{
+      const c=C[key(p)];
+      html+=`<div class="tile"><span class="chip" style="background:${c}">${key(p)}</span><div class="t-s">${p.title}</div>
+        <div class="mini">${ring(p,140,c,"#eee8dd","#1c1917")}</div></div>`;
+    });
+    const n=s=>list.filter(p=>key(p)===s).length;
+    html+=`<div class="tile sum"><div class="clock" id="clock"></div><div class="l">募集中 ${n("募集中")+n("メンバー募集")}<br>進行中 ${n("進行中")}</div></div>`;
+    g.innerHTML=html;
+    startClock(document.getElementById("clock"));
+    g.querySelectorAll(".tile").forEach((t,k)=>setTimeout(()=>t.classList.add("in"),k*70));
+    setTimeout(()=>g.querySelectorAll("circle[data-to]").forEach(c=>c.style.strokeDashoffset=c.dataset.to),100);
+    i=(i+1)%list.length;
+  },450);
+}
+render(); setInterval(render,DWELL);
+</script></body></html>
