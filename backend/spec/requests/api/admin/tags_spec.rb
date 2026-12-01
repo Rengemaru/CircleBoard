@@ -10,7 +10,7 @@ RSpec.describe "Api::Admin::Tags", type: :request do
 
   describe "認可" do
     # フロントで隠しても curl で叩けるので、サーバー側で止まることを確かめる
-    # (CLAUDE.md §3-2)
+    # (AGENTS.md §3-2)
     it "未ログインは 401" do
       get "/api/admin/tags"
 

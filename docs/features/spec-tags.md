@@ -187,7 +187,7 @@ max-w-[8em] truncate      /* truncate = overflow-hidden + text-overflow:ellipsis
 
 ## 4. 仕様書と食い違う点
 
-**`CLAUDE.md` §3-1 の「必ず止まる」に3つ当たります。** 実装前に承認が要ります。
+**`AGENTS.md` §3-1 の「必ず止まる」に3つ当たります。** 実装前に承認が要ります。
 
 | # | 対象 | 内容 |
 |---|---|---|
@@ -236,7 +236,7 @@ max-w-[8em] truncate      /* truncate = overflow-hidden + text-overflow:ellipsis
 
 ## 7. Issue 分割案
 
-`CLAUDE.md` §11-1 の300行に収まる単位です。**上から順に、先にマージできる順です。**
+`AGENTS.md` §11-1 の300行に収まる単位です。**上から順に、先にマージできる順です。**
 
 | 順 | 内容 | 非テスト行数の見込み | 仕様判断 |
 |---|---|---:|---|
@@ -257,5 +257,5 @@ max-w-[8em] truncate      /* truncate = overflow-hidden + text-overflow:ellipsis
 4. 21文字は保存できない
 5. `Substance Painter` が幅 `8em` で省略され、`title` に全文が入っている
 6. **企画タグとプロフィールタグが互いの候補に出てこない**
-7. **認可はサーバー側で判定している**（`CLAUDE.md` §3-2）。他人のプロフィールにタグを付けられない
+7. **認可はサーバー側で判定している**（`AGENTS.md` §3-2）。他人のプロフィールにタグを付けられない
 8. `bundle exec rspec` / `bundle exec rubocop` / `npm run lint` / `npm run typecheck` が通る

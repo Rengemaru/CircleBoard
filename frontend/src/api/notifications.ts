@@ -2,7 +2,7 @@ import { apiFetch } from "./client";
 import type { UserCard } from "../types/event";
 
 // アプリ内通知(docs/api-spec.md「アプリ内通知」)。自分が判断すべきものだけが返る。
-// 誰に何を見せるかはサーバーが決めているので、画面側で絞らない(CLAUDE.md §3-2)。
+// 誰に何を見せるかはサーバーが決めているので、画面側で絞らない(AGENTS.md §3-2)。
 //
 // type は将来ここが増えたときの分岐点。いまは脱退申請だけ
 export type NotificationItem = {

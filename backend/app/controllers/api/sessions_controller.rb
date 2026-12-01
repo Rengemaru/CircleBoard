@@ -51,7 +51,7 @@ module Api
     # UserSerializer には入れない。あれは企画の owner など他人を出す所でも
     # 使われるので、入れると「この人は初期パスワードのままだ」が
     # 誰にでも見える。初期パスワードは全員に同じものが配られる前提なので
-    # (CLAUDE.md §10)、それは狙う相手の一覧を配るのと同じになる(Issue #288)
+    # (AGENTS.md §10)、それは狙う相手の一覧を配るのと同じになる(Issue #288)
     def session_payload
       {
         user: current_user && UserSerializer.new(current_user).as_json,

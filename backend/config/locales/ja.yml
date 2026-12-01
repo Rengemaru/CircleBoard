@@ -1,6 +1,6 @@
 # 検証エラーの文言を日本語にする(Issue #176)。
 #
-# rails-i18n gem は入れない(CLAUDE.md §1)。使うのは activerecord の
+# rails-i18n gem は入れない(AGENTS.md §1)。使うのは activerecord の
 # errors と attributes だけで、必要な分をここに書けば足りる。
 # gem を入れると、使っていない大量の訳文と更新の追従が付いてくる。
 #

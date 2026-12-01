@@ -1,7 +1,7 @@
 # 仕様書 §4.2 のコードを土台にした素のRubyクラス。gemは使わない。
 #
 # このクラスが「誰に何を見せるか」の唯一の判断場所。一覧APIも詳細APIも
-# サイネージもこのクラスを通す(CLAUDE.md §3-2)。片方だけ塞いで漏れる事故を
+# サイネージもこのクラスを通す(AGENTS.md §3-2)。片方だけ塞いで漏れる事故を
 # 構造的に起こせなくするため、詳細用に別クラスを作らず detail: で切り替える。
 #
 #   base                … 常に返す
@@ -20,7 +20,7 @@ class EventSerializer
     # サイネージは返すキーの集合が違う(docs/api-spec.md §5)。
     # days_until / pinned / detail_url を足し、capacity や status は載せない。
     # 別クラスにせずここに置いているのは、owner の出し分けを2箇所で
-    # 管理しないため(CLAUDE.md §3-2、instructions.md T3-4)
+    # 管理しないため(AGENTS.md §3-2、instructions.md T3-4)
     return signage_json if @signage
 
     base = {

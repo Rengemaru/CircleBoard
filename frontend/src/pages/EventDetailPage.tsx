@@ -25,7 +25,7 @@ import type { EventDetail } from "../types/event";
 // イベント詳細(wireframes/wireframe-member.html ③)。ゲスト可だが表示内容が変わる。
 //
 // owner と participants は**サーバーがキーごと落とす**。CSSで隠すのは不可
-// (CLAUDE.md §3-2)。ここでは「キーが無い＝見せてよい情報ではない」として扱う。
+// (AGENTS.md §3-2)。ここでは「キーが無い＝見せてよい情報ではない」として扱う。
 // イベント名が分かるまでの画面名。どの分岐でも PageHeading を通さないと
 // document.title が書き換わらず、SPA では前の画面のタブ名が残る
 // (PR #135、Issue #185)
@@ -108,7 +108,7 @@ export function EventDetailPage() {
   // owner キーは未ログインには返らないので、比較の前に存在を見る
   const canEdit = user !== null && (user.role === "admin" || (event.owner?.id ?? null) === user.id);
   // 主催者は参加表明できない(Issue #307)。サーバーが422で弾くので、
-  // ここで出さないのは表示の話(CLAUDE.md §3-2)
+  // ここで出さないのは表示の話(AGENTS.md §3-2)
   const isOwner = user !== null && (event.owner?.id ?? null) === user.id;
 
   // **主操作が無いときは編集を primary に昇格させる。** 主催者にとっては

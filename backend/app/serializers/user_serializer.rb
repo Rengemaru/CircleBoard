@@ -1,4 +1,4 @@
-# 素のRubyクラス。gemは使わない(CLAUDE.md §4)。
+# 素のRubyクラス。gemは使わない(AGENTS.md §4)。
 #
 # email と password_digest は返さない。仕様書 §4.1 のアクセス制御表に
 # 載っていない情報は外に出さない。

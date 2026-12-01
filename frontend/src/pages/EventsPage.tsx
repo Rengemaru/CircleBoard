@@ -19,7 +19,7 @@ import type { EventSummary, Tag } from "../types/event";
 // イベント一覧(wireframes/wireframe-member.html 画面②)。ゲスト可。
 //
 // 既定は募集中のみ・開催日の近い順。終了イベントは表示しない
-// （「過去の企画」セクションは MVP 対象外。CLAUDE.md §10）。
+// （「過去の企画」セクションは MVP 対象外。AGENTS.md §10）。
 //
 // 画面の構成は smarthr-ui の「よくあるリスト」パターンに合わせている
 // (docs/instructions.md Phase 8):

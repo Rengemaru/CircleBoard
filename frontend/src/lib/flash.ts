@@ -14,7 +14,7 @@ export function flashState(message: string): { flash: string } {
 }
 
 // react-router の state は any なので、そのまま .flash を読むと型が消える
-// (CLAUDE.md §4「any 禁止。unknown + 絞り込み」)
+// (AGENTS.md §4「any 禁止。unknown + 絞り込み」)
 function readFlash(state: unknown): string | null {
   if (typeof state !== "object" || state === null || !("flash" in state)) return null;
 

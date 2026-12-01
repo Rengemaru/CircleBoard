@@ -2,7 +2,7 @@ require "rails_helper"
 
 # マイページのプロフィール(docs/spec-my-page.md §2、§6.1)。
 # 検証の抜けがそのまま「他の部員がクリックしたら何か起きる」に繋がるので、
-# 上限とURLのスキームを厚めに見る(CLAUDE.md §6)。
+# 上限とURLのスキームを厚めに見る(AGENTS.md §6)。
 RSpec.describe "User のプロフィール", type: :model do
   let(:user) { create(:user) }
 

@@ -10,7 +10,7 @@ import { TextLink } from "smarthr-ui";
 //
 // この部品を出すかどうかは呼び出し側が決める。未ログインでは
 // サーバーが participants も owner もキーごと落としているので、
-// そもそも名前が無い(CLAUDE.md §3-2)。
+// そもそも名前が無い(AGENTS.md §3-2)。
 export function UserLink({ id, name }: { id: number; name: string }) {
   return (
     <TextLink elementAs={Link} to={`/users/${id}`} size="S">

@@ -5,7 +5,7 @@ module Api
     # **現在のパスワードは求めない。** 忘れた人が対象なので、本人も知らない。
     # 設定した値は口頭かDMで本人に伝える(アカウント発行と同じ運用)。
     #
-    # 通知機能を作らない方針(CLAUDE.md §10)なので、メールでリセットリンクを
+    # 通知機能を作らない方針(AGENTS.md §10)なので、メールでリセットリンクを
     # 送る方式は採れない。
     class PasswordsController < ApplicationController
       before_action :require_login

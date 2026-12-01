@@ -1,5 +1,5 @@
 # 接続情報は DATABASE_URL / TEST_DATABASE_URL から読む。
-# ホスト名やパスワードをこのファイルに書かない(CLAUDE.md §3-5)。
+# ホスト名やパスワードをこのファイルに書かない(AGENTS.md §3-5)。
 default: &default
   adapter: postgresql
   encoding: unicode

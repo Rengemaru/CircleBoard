@@ -13,7 +13,7 @@ import { REDIRECT_PARAM, safeRedirectPath } from "../lib/redirectTo";
 // ログイン(wireframes/wireframe-member.html ⑥)。
 //
 // 認証はサーバー側セッション + HttpOnly Cookie。トークンを localStorage に
-// 保存しない(CLAUDE.md §4)。ここでは Cookie が付くのを待つだけで、
+// 保存しない(AGENTS.md §4)。ここでは Cookie が付くのを待つだけで、
 // フロントは資格情報を一切保持しない。
 export function LoginPage() {
   const navigate = useNavigate();
@@ -103,7 +103,7 @@ export function LoginPage() {
           </form>
         </Panel>
 
-        {/* メール送信を作らない方針(CLAUDE.md §10)なので、リセットリンクは送れない。
+        {/* メール送信を作らない方針(AGENTS.md §10)なので、リセットリンクは送れない。
             管理者が再発行して口頭かDMで伝える運用(docs/spec-admin-operations.md §3.1) */}
         <Note>
           アカウントは部長が発行します。パスワードを忘れた場合は部長に連絡してください。

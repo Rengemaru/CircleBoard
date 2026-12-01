@@ -11,7 +11,7 @@ description: サブIssue の受け入れ基準を満たす最小の変更を行�
 
 ## 前提
 
-作業前に `CLAUDE.md` と `docs/spec-v2.2.md` を読み、その規約に従う。とくに:
+作業前に `AGENTS.md` と `docs/spec-v2.2.md` を読み、その規約に従う。とくに:
 
 - `docs/spec-v2.2.md` §2 / §3 / §4.1、および API の観測可能な契約
   （JSONのキー名・キーの有無・値の意味・HTTPステータス）を変える必要が出たら、
@@ -23,7 +23,7 @@ description: サブIssue の受け入れ基準を満たす最小の変更を行�
 
 ## 触ってはいけないもの
 
-`.github/`、`.claude/`、`CLAUDE.md` は変更しない。パイプライン自身を書き換える
+`.github/`、`.claude/`、`AGENTS.md` は変更しない。パイプライン自身を書き換える
 変更は、セキュリティレビューが critical として止める。
 
 サブIssue の「スコープ外」に書かれたものに手を出さない。
@@ -59,7 +59,7 @@ cd frontend && npm run typecheck
 backend を触ったら rspec と rubocop、frontend を触ったら lint と typecheck を
 必ず通してから PR を出す。
 
-**frontend にはテストランナーが未導入**（Vitest は `CLAUDE.md` §1 に挙がっているが
+**frontend にはテストランナーが未導入**（Vitest は `AGENTS.md` §1 に挙がっているが
 まだ入っていない）。frontend の変更では lint と typecheck が検証の代わりになる。
 テストを書けないことを理由に、frontend の実装を止めなくてよい。
 
@@ -113,5 +113,5 @@ Closes #<サブIssue番号>
 
 PR は `--base <BASE_BRANCH>` を明示して作る。
 
-コミットメッセージは Conventional Commits に従う（`CLAUDE.md` §5）。
+コミットメッセージは Conventional Commits に従う（`AGENTS.md` §5）。
 なぜそう書いたかをコミットメッセージに残す。ただしコードを読めば分かることは書かない。

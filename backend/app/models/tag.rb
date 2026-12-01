@@ -31,7 +31,7 @@ class Tag < ApplicationRecord
   # 違うため。1本の JOIN にまとめると、行が掛け算になって件数がずれる。
   #
   # N+1 を避けるためにサブクエリで持ってくる。タグは数十件になりうるので、
-  # 1件ずつ count を投げると一覧を開くたびに数十クエリが走る(CLAUDE.md §3-3)
+  # 1件ずつ count を投げると一覧を開くたびに数十クエリが走る(AGENTS.md §3-3)
   USAGE_COUNT_SQL = <<~SQL.squish.freeze
     (SELECT COUNT(*) FROM event_tags   WHERE event_tags.tag_id   = tags.id)
   + (SELECT COUNT(*) FROM project_tags WHERE project_tags.tag_id = tags.id)

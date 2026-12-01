@@ -5,7 +5,7 @@
 # 行き先がここになる。
 #
 # **これ自体は「誰に見せてよいか」を判断しない。** 絞り込みは
-# NotificationsController 側にある(CLAUDE.md §3-2)。
+# NotificationsController 側にある(AGENTS.md §3-2)。
 class NotificationSerializer
   def initialize(participation)
     @participation = participation

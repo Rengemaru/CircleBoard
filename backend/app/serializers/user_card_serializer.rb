@@ -8,7 +8,7 @@
 #
 # **出すかどうかの判断はここでしない。** 未ログインには owner も
 # participants もキーごと返さないという判断は、EventSerializer /
-# ProjectSerializer 側にある(CLAUDE.md §3-2)。
+# ProjectSerializer 側にある(AGENTS.md §3-2)。
 class UserCardSerializer
   def initialize(user)
     @user = user

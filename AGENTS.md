@@ -1,7 +1,7 @@
-# CLAUDE.md — CircleBoard
+# AGENTS.md — CircleBoard
 
 このファイルは Claude Code がこのリポジトリで作業するときに**毎回読む規約**です。
-仕様の詳細は `docs/spec-v2.2.md`、作業手順は `docs/instructions.md` にあります。
+仕様の詳細は `docs/design/spec-v2.2.md`、作業手順は `docs/workflow/instructions.md` にあります。
 
 ---
 
@@ -45,7 +45,7 @@ CircleBoard は大学サークルの部室サイネージ兼企画掲示板で�
 | Lint | RuboCop（rails-omakase） / ESLint + Prettier | |
 
 **採用しないもの（提案もしないでください）:** Next.js、GraphQL、Redis、Terraform、Active Storage、状態管理ライブラリ（Redux等）、UIコンポーネントライブラリ（MUI等）。
-いずれも意図的に外しています。理由は `docs/spec-v2.2.md` §0 にあります。
+いずれも意図的に外しています。理由は `docs/design/spec-v2.2.md` §0 にあります。
 
 ---
 
@@ -68,12 +68,14 @@ circleboard/
 │       ├── pages/
 │       └── types/
 ├── docs/
-│   ├── spec-v2.2.md        # 仕様書（正）
-│   ├── api-spec.md         # APIエンドポイント一覧
-│   └── instructions.md     # Phase別の作業指示
+│   ├── design/             # 仕様書（正）・API仕様・ER図
+│   ├── features/           # 機能別の追加仕様・変更提案
+│   ├── workflow/           # Phase別作業指示・自動実装パイプライン
+│   ├── operations/         # 本番運用手順書
+│   └── reports/            # 実装状況などの調査レポート
 ├── wireframes/
 ├── docker-compose.yml
-└── CLAUDE.md
+└── AGENTS.md
 ```
 
 ---
@@ -82,7 +84,7 @@ circleboard/
 
 ### 3-1. 仕様書が正
 
-`docs/spec-v2.2.md` のDBスキーマ・計算式・アクセス制御表は**確定済み**です。
+`docs/design/spec-v2.2.md` のDBスキーマ・計算式・アクセス制御表は**確定済み**です。
 実装中に矛盾や不足を見つけた場合:
 
 1. **勝手に直さない**
@@ -96,7 +98,7 @@ circleboard/
 
 **必ず止まる（実装せず、提案として提示して人間の判断を待つ）**
 
-- `docs/spec-v2.2.md` **§2（テーブル定義）/ §3（注目スコアの計算式）/ §4.1（アクセス制御表）**
+- `docs/design/spec-v2.2.md` **§2（テーブル定義）/ §3（注目スコアの計算式）/ §4.1（アクセス制御表）**
   — 仕様書が「確定済み」と明記した部分
 - APIの**観測可能な契約**が変わるもの（JSONのキー名・キーの有無・値の意味・HTTPステータス）
 - 仕様書間で記述が食い違っていて、どちらを採るかで**成果物が変わる**もの
@@ -212,7 +214,7 @@ chore: RuboCopの設定を追加
 
 ### 一度に大量のコードを書かないでください
 
-このリポジトリは `docs/instructions.md` で **Phase 1〜6** に分割されています。
+このリポジトリは `docs/workflow/instructions.md` で **Phase 1〜6** に分割されています。
 
 - **1回の作業単位は、instructions.md のタスク1つ（半日〜1日相当）まで**
 - タスクが終わったら**必ず止まって**、変更点の要約と設計判断を報告する
@@ -282,7 +284,7 @@ docker compose logs -f backend
 以下はMVPスコープ外として**意図的に外しています**。「あった方がいい」と思っても実装しないでください。
 
 - プロフィールの画像アップロードと公開設定（項目ごとの公開/非公開）
-  ※ プロフィールの**表示・編集は 2026-09-10 に実装済み**です（`docs/spec-my-page.md`）
+  ※ プロフィールの**表示・編集は 2026-09-10 に実装済み**です（`docs/features/spec-my-page.md`）
 - co_organizer の UI と API（`owner_id` のみで運用）
   ※ owner の付け替えも作りません。**owner 自身はプロジェクトを脱退できません**
 - 企画ごとのFAQ
@@ -308,8 +310,8 @@ docker compose logs -f backend
 ## 11. 自動実装パイプライン
 
 Issue にラベルを付けると、計画 → 実装 → レビュー → 修正 → PR まで自動で進む
-仕組みが `.github/workflows/` にあります。使い方は `docs/pipeline.md`、
-仕様は `docs/claude-pipeline-spec.md` を読んでください。
+仕組みが `.github/workflows/` にあります。使い方は `docs/workflow/pipeline.md`、
+仕様は `docs/workflow/claude-pipeline-spec.md` を読んでください。
 
 パイプラインが動くときの追加規約です。**手で作業するときも同じ基準で書きます。**
 
@@ -375,10 +377,14 @@ cd frontend && npm test
 - `.github/workflows/claude-*.yml`（計画・実装・レビュー）
 - `.github/workflows/pipeline-*.yml`（行数ゲート・kill・unlock）
 - `.claude/`
-- `CLAUDE.md`
+- `AGENTS.md`
 
 これらを変えるときは、人間が自分でブランチを切って PR を出します。
 
 **`.github/workflows/deploy.yml` は対象外。** デプロイの手順であって、
 レビューや上限には関わらない。Claude が直して PR を出してよい。
 ただし本番に出る経路なので、**マージの判断は人間が行う。**
+
+## AIが生成するファイルの命名
+
+新規ファイルには、生成したAIに応じてファイル名のどこかに `Claude`、`GPT`（ChatGPT・Codex）、`Gemini` のいずれかを明記する。例は `2026-11-28-CircleBoard改善案-GPT.md`。複数のAIが共同執筆した場合は各AI名を併記する。既存ファイルへの追記では改名しない。ツールが決まった名前で読み込むファイル（`AGENTS.md` など）はその名前を維持する。

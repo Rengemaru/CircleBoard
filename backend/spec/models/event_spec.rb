@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # T1-7 では基盤が動くことの確認に絞る。境界値を含む厚いテストは
-# Event#calculate_spotlight_score に対して T3-1 で書く(CLAUDE.md §6)。
+# Event#calculate_spotlight_score に対して T3-1 で書く(AGENTS.md §6)。
 RSpec.describe Event, type: :model do
   it "必須項目が揃っていれば有効" do
     expect(build(:event)).to be_valid

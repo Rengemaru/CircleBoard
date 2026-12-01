@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "GET /api/events", type: :request do
   # 企画者の実名がインターネットに露出しないことの確認(仕様書 §0.1 #8、§4.1)。
-  # フロントで隠すのは禁止で、APIレスポンスから落ちている必要がある(CLAUDE.md §3-2)。
+  # フロントで隠すのは禁止で、APIレスポンスから落ちている必要がある(AGENTS.md §3-2)。
   it "未ログインでは owner を返さない" do
     create(:event)
 
@@ -68,7 +68,7 @@ RSpec.describe "GET /api/events", type: :request do
       expect(response.parsed_body["events"].first["current_user_joined"]).to be(false)
     end
 
-    # 一覧で1件ずつ参加を数えに行かせない(CLAUDE.md §3-3)。
+    # 一覧で1件ずつ参加を数えに行かせない(AGENTS.md §3-3)。
     # 本数そのものを固定すると、無関係な変更で落ちて意味が薄れるので、
     # 「件数を増やしても本数が変わらないこと」を見る
     it "イベントが増えてもクエリの本数が変わらない" do

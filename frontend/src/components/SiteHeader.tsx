@@ -90,7 +90,7 @@ export function SiteHeader({
             権限が無い機能の操作UIを非表示にする（パターンA: 非表示・理由なし）。
             これは表示の話であって制限ではない。管理APIはサーバー側で
             role を検証している(docs/api-spec.md §6)ので、URLを直接開いても
-            操作はできない(CLAUDE.md §3-2) */}
+            操作はできない(AGENTS.md §3-2) */}
           {user?.role === "admin" && <AdminMenu />}
         </AppNavi>
       )}

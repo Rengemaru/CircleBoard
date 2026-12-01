@@ -1,7 +1,7 @@
 # 本番の入口。docs/spec-v2.2.md §7.3 の Caddyfile に対応する。
 #
 # ドメインとバックエンドの宛先は環境変数で受ける。コードにホスト名を
-# 直書きしない(CLAUDE.md §3-5)。
+# 直書きしない(AGENTS.md §3-5)。
 #   SITE_ADDRESS   … 例: circleboard.example.jp
 #                     ドメイン名を書くと Caddy が証明書を自動取得・自動更新する
 #   BACKEND_ORIGIN … 例: backend:3000（Compose のサービス名）
@@ -21,7 +21,7 @@
 	# (Event::MAX_DESCRIPTION_LENGTH)で、タグとリンクを足しても桁が
 	# 2つ違うため。超えると Caddy が 413 を返す。
 	#
-	# ファイルのアップロードは無い(Active Storage は不採用。CLAUDE.md §1)
+	# ファイルのアップロードは無い(Active Storage は不採用。AGENTS.md §1)
 	request_body {
 		max_size 1MB
 	}

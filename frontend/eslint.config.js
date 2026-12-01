@@ -22,15 +22,15 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
 
-      // any を禁止する(CLAUDE.md §4)。必要なら unknown + 絞り込みを使う
+      // any を禁止する(AGENTS.md §4)。必要なら unknown + 絞り込みを使う
       "@typescript-eslint/no-explicit-any": "error",
 
-      // localStorage / sessionStorage を使わない(CLAUDE.md §4)。
+      // localStorage / sessionStorage を使わない(AGENTS.md §4)。
       // 認証はサーバー側セッション + Cookie で行うため、トークンを保存する場所が要らない
       "no-restricted-globals": [
         "error",
-        { name: "localStorage", message: "認証はCookieセッションで行う。CLAUDE.md §4" },
-        { name: "sessionStorage", message: "認証はCookieセッションで行う。CLAUDE.md §4" },
+        { name: "localStorage", message: "認証はCookieセッションで行う。AGENTS.md §4" },
+        { name: "sessionStorage", message: "認証はCookieセッションで行う。AGENTS.md §4" },
       ],
     },
   },

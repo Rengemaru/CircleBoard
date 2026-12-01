@@ -53,7 +53,7 @@ WORKDIR /app
 
 # RAILS_LOG_TO_STDOUT: ログはファイルに書かず docker logs で読む。
 # 秘密情報(RAILS_MASTER_KEY / SECRET_KEY_BASE / DATABASE_URL)はイメージに
-# 焼かない。実行時に環境変数で渡す(CLAUDE.md §3-5、§7.5 A-7)
+# 焼かない。実行時に環境変数で渡す(AGENTS.md §3-5、§7.5 A-7)
 ENV RAILS_ENV=production \
     RAILS_LOG_TO_STDOUT=true \
     BUNDLE_PATH=/usr/local/bundle \

@@ -16,7 +16,7 @@ module Api
     # POST /api/projects/:project_id/withdrawal — 脱退を申請する
     def create
       # owner が抜けると持ち主のいない企画が残る。付け替えは MVP 対象外
-      # (co_organizer と同じ。CLAUDE.md §10)
+      # (co_organizer と同じ。AGENTS.md §10)
       if @project.owner_id == current_user.id
         return render_error(:unprocessable_entity, "主催者は脱退できません")
       end

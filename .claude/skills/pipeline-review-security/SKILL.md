@@ -51,9 +51,9 @@ PR を脆弱性の観点で読む。
 ## 観点3: パイプラインの自己改変
 
 `.github/workflows/claude-*.yml`、`.github/workflows/pipeline-*.yml`、
-`.claude/`、`CLAUDE.md` に変更があれば **critical**。
+`.claude/`、`AGENTS.md` に変更があれば **critical**。
 
-`.github/workflows/deploy.yml` は対象外（CLAUDE.md §11-6）。
+`.github/workflows/deploy.yml` は対象外（AGENTS.md §11-6）。
 デプロイの手順であって、レビューや上限には関わらないため。
 
 Claude が作った PR がパイプライン自身を書き換えられると、レビューや上限を

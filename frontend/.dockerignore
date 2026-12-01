@@ -6,7 +6,7 @@ node_modules
 # ビルド結果はイメージの中で作る
 dist
 
-# 秘密情報(CLAUDE.md §3-6)
+# 秘密情報(AGENTS.md §3-6)
 .env
 .env.*
 !.env.example

@@ -31,12 +31,12 @@ gem "rack-cors"
 # 公開サーバーの必須項目として仕様書が名指ししている
 gem "rack-attack"
 
-# 注目スコアの日次更新に使う(CLAUDE.md §1 の技術スタック表に記載)。
+# 注目スコアの日次更新に使う(AGENTS.md §1 の技術スタック表に記載)。
 # crontab を生成するだけで、実行時には読み込まれない
 gem "whenever", require: false
 
 group :development, :test do
-  # テストは RSpec を使う(CLAUDE.md §1)。rails new は --skip-test で生成済み
+  # テストは RSpec を使う(AGENTS.md §1)。rails new は --skip-test で生成済み
   gem "rspec-rails", "~> 7.1"
   gem "factory_bot_rails", "~> 6.4"
 

@@ -14,7 +14,7 @@ RSpec.describe "GET /api/events の絞り込み", type: :request do
   end
 
   describe "status" do
-    # 「過去の企画」セクションは MVP 対象外(CLAUDE.md §10)
+    # 「過去の企画」セクションは MVP 対象外(AGENTS.md §10)
     it "既定では募集中のみを返し、終了イベントは含めない" do
       get "/api/events"
 
