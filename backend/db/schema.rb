@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_03_120000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_03_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -57,14 +57,14 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_03_120000) do
   create_table "project_participations", force: :cascade do |t|
     t.bigint "project_id"
     t.bigint "user_id"
-    t.integer "status", default: 0, null: false
-    t.datetime "approved_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "withdrawal_requested_at"
     t.datetime "cancelled_at"
+    t.integer "role", default: 0, null: false
     t.index ["project_id", "user_id"], name: "index_project_participations_active", unique: true, where: "(cancelled_at IS NULL)"
     t.index ["project_id"], name: "index_project_participations_on_project_id"
+    t.index ["project_id"], name: "index_project_participations_single_sub_leader", unique: true, where: "((role = 2) AND (cancelled_at IS NULL))"
     t.index ["user_id"], name: "index_project_participations_on_user_id"
   end
 

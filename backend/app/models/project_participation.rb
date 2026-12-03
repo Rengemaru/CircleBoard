@@ -1,6 +1,7 @@
 class ProjectParticipation < ApplicationRecord
-  # 🟡 MVPは0(approved)固定
-  enum :status, { approved: 0, pending: 1, rejected: 2 }
+  # 役割(spec-v2.2.md §2.6)。進行役は projects.owner_id で、ここには出てこない。
+  # 副進行役が1人までなのは DB の部分ユニークインデックスが保証する
+  enum :role, { member: 0, core: 1, sub_leader: 2 }, prefix: true
 
   belongs_to :project, optional: true
   belongs_to :user, optional: true
@@ -10,9 +11,6 @@ class ProjectParticipation < ApplicationRecord
   # プロジェクトは継続的に成果物を作る活動で、抜けられると owner が引き継ぎを
   # 考える必要がある。黙って消えると気づけないので、イベントの参加キャンセルと
   # 同じ「1クリックで抜ける」にはしない。
-  #
-  # **status は使わない。** あちらは「参加を承認するか」の軸で 🟡 MVPは0固定。
-  # 脱退は別の軸なので、1つの列に2つの意味を持たせない。
   #
   #   参加中       … 両方 nil
   #   脱退を申請中 … withdrawal_requested_at だけ時刻

@@ -22,7 +22,6 @@ class ProjectSerializer
       activity_schedule: @project.activity_schedule,
       meeting_schedule: @project.meeting_schedule,
       capacity: @project.capacity,
-      # MVPでは参加は即時承認(status は 0:approved 固定)。
       # 脱退した人は外す(2026-09-12 追加。仕様書 §2.6)
       participants_count: @project.active_project_participations.size,
       status: @project.status,

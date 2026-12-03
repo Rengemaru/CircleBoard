@@ -146,8 +146,6 @@ end
 puts "event_participations: #{EventParticipation.count}（うちキャンセル済み #{EventParticipation.where.not(cancelled_at: nil).count}）"
 
 puts "== project_participations =="
-# approved_at は NOT NULL かつDBのデフォルト値が無いため、必ず明示的に渡す。
-# MVPでは即時承認なので created_at と同値でよい(仕様書 §2.6)。
 web_app = Project.find_by!(title: "Webアプリ開発チーム")
 ml = Project.find_by!(title: "機械学習輪読会")
 [
@@ -155,10 +153,7 @@ ml = Project.find_by!(title: "機械学習輪読会")
   { project: web_app, user: ichiro },
   { project: ml,      user: hanako }
 ].each do |attrs|
-  ProjectParticipation.find_or_create_by!(project: attrs[:project], user: attrs[:user]) do |p|
-    p.status = :approved
-    p.approved_at = Time.current
-  end
+  ProjectParticipation.find_or_create_by!(project: attrs[:project], user: attrs[:user])
 end
 puts "project_participations: #{ProjectParticipation.count}"
 
