@@ -17,6 +17,7 @@ import { PostDescription } from "../components/PostDescription";
 import { ProjectPhasePanel } from "../components/ProjectPhasePanel";
 import { ProjectMembersPanel } from "../components/ProjectMembersPanel";
 import { OwnerTransferPanel } from "../components/OwnerTransferPanel";
+import { ProjectRequirementsPanel } from "../components/ProjectRequirementsPanel";
 import { DetailActionBar } from "../components/DetailActionBar";
 import { ACTION_BAR_BUTTON, ACTION_BAR_CTA } from "../components/actionBarButton";
 import { apiFetch } from "../api/client";
@@ -246,6 +247,17 @@ export function ProjectDetailPage() {
       />
 
       <OwnerTransferPanel project={project} onChanged={onChanged} />
+
+      <ProjectRequirementsPanel
+        project={project}
+        canManage={canManage}
+        canAdd={canManage || project.current_user_joined === true}
+        onChanged={onChanged}
+        onAdded={(message) => {
+          setNotice(message);
+          load();
+        }}
+      />
 
       {project.owner !== undefined && project.owner !== null && (
         <Panel title="進行役">
