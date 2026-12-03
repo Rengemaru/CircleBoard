@@ -32,6 +32,11 @@ class ProjectParticipation < ApplicationRecord
 
   # 行は消さない。参加していた事実を残す(events.cancelled_at と同じ)
   def approve_withdrawal!
-    update!(cancelled_at: Time.current)
+    transaction do
+      update!(cancelled_at: Time.current)
+      # 頼んでいた相手(副進行役)が抜けたら、引き継ぎの頼みは取り消す
+      # (spec-project-phases-Claude.md §3.1)
+      project&.update!(owner_transfer_requested_at: nil) if role_sub_leader?
+    end
   end
 end
