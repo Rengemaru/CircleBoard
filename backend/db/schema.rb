@@ -10,9 +10,19 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_03_140000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_04_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
+
+  create_table "event_flyers", force: :cascade do |t|
+    t.bigint "event_id", null: false
+    t.binary "data", null: false
+    t.string "content_type", null: false
+    t.integer "byte_size", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["event_id"], name: "index_event_flyers_on_event_id", unique: true
+  end
 
   create_table "event_participations", force: :cascade do |t|
     t.bigint "event_id", null: false
@@ -48,6 +58,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_03_140000) do
     t.integer "recurrence_type", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "signage_message"
     t.index ["owner_id"], name: "index_events_on_owner_id"
     t.index ["pinned"], name: "index_events_single_pinned", unique: true, where: "(pinned = true)"
     t.index ["starts_at"], name: "index_events_on_starts_at"
@@ -172,6 +183,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_03_140000) do
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 
+  add_foreign_key "event_flyers", "events", on_delete: :cascade
   add_foreign_key "event_participations", "events", on_delete: :cascade
   add_foreign_key "event_participations", "users", on_delete: :nullify
   add_foreign_key "event_tags", "events", on_delete: :cascade
