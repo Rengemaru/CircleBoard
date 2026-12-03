@@ -19,6 +19,7 @@ Rails.application.routes.draw do
       # フェーズは1つ進める・1つ戻すだけ(docs/api-spec.md §3「フェーズと運営の操作」)
       resource :phase, only: [ :update ], controller: "project_phases"
       resource :recruitment, only: [ :create, :destroy ], controller: "project_recruitments"
+      resource :duplication, only: [ :create ], controller: "project_duplications"
     end
     resources :tags, only: [ :index ]
 
