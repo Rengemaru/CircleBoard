@@ -66,6 +66,17 @@ RSpec.describe "企画一覧(全件)", type: :request do
       expect(row["status"]).to eq("completed")
     end
 
+    # プロジェクトの status はフェーズを大まかにまとめた状態(Project#coarse_status)
+    it "プロジェクトの構想は concept、立ち上げは in_progress で返す" do
+      concept = create(:project, phase: :concept)
+      kickoff = create(:project, phase: :kickoff)
+      sign_in(admin)
+      get "/api/admin/posts"
+
+      statuses = response.parsed_body["posts"].select { _1["kind"] == "project" }.to_h { [ _1["id"], _1["status"] ] }
+      expect(statuses).to include(concept.id => "concept", kickoff.id => "in_progress")
+    end
+
     it "投稿日の新しい順に並べる" do
       old_event = create(:event, created_at: 10.days.ago)
       new_project = create(:project, created_at: 1.day.ago)

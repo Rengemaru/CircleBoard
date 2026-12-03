@@ -51,7 +51,9 @@ module Api
           id: record.id,
           kind: kind,
           title: record.title,
-          status: record.status,
+          # プロジェクトはフェーズを大まかにまとめた状態(Project#coarse_status)。
+          # 構想(下書き)が加わる。細かいフェーズはプロジェクトの詳細で見る
+          status: kind == "project" ? record.coarse_status : record.status,
           # 状態は status(募集中/進行中/終了)と visibility(削除済み)の2列に
           # 分かれている。画面④は1つの選択肢として見せるが、ここでまとめると
           # 「削除済みの募集中」が表現できなくなるので、2つのまま返す

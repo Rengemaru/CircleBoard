@@ -778,9 +778,12 @@ admin以外のログインユーザーは **403**、未ログインは **401**�
 
 - 並び順は `created_at` の降順（投稿日の新しい順）。2つのテーブルを混ぜるため
   Ruby 側で並べる
-- `status` はイベントが2値（`recruiting` / `completed`）、プロジェクトが3値
-  （`recruiting` / `in_progress` / `completed`）。`trashed` は `visibility` 列であり
+- `status` はイベントが2値（`recruiting` / `completed`）、プロジェクトが4値
+  （`concept` / `recruiting` / `in_progress` / `completed`）。`trashed` は `visibility` 列であり
   `status` とは独立するので、別のキーで返す
+- **2026-12 から、プロジェクトの `status` はフェーズを大まかにまとめたもの**（`Project#coarse_status`）。
+  構想 → `concept`、募集 → `recruiting`、立ち上げ・計画・実行 → `in_progress`、完了 → `completed`。
+  `projects.status` の列を消しても、管理画面はこの粒度で見せる。ダッシュボードの `recent_activity` も同じ
 - `participants_count` は公開APIと同じ数え方。イベントはキャンセル済みを除き、
   プロジェクトはそのまま数える
 - `owner_name` は退会で `null` になりうる（`ON DELETE SET NULL`）

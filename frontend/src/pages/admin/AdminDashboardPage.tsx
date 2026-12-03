@@ -231,6 +231,8 @@ function formatPostedAt(value: string): string {
 
 function StatusBadge({ status }: { status: string }) {
   switch (status) {
+    case "concept":
+      return <Badge tone="draft">構想</Badge>;
     case "recruiting":
       return <Badge tone="recruiting">募集中</Badge>;
     case "in_progress":

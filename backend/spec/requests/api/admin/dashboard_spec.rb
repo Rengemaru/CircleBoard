@@ -55,6 +55,18 @@ RSpec.describe "GET /api/admin/dashboard", type: :request do
       expect(stats["recruiting_project_count"]).to eq(1)
     end
 
+    # 2026-12：構想は下書きなので数えない。追加募集中は「募集中」に数える
+    it "構想は数えず、追加募集中は募集中の内訳に数える" do
+      create(:project, phase: :concept)
+      create(:project, phase: :executing, recruiting_since: 1.day.ago)
+
+      get "/api/admin/dashboard"
+      stats = response.parsed_body["stats"]
+
+      expect(stats["active_project_count"]).to eq(1)
+      expect(stats["recruiting_project_count"]).to eq(1)
+    end
+
     it "論理削除したプロジェクトは数えない" do
       create(:project, status: :recruiting, visibility: :trashed)
 

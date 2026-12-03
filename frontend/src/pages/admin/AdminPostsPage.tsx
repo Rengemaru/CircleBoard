@@ -45,7 +45,7 @@ export function AdminPostsPage() {
 }
 
 type KindFilter = "all" | PostKind;
-type StatusFilter = "all" | "recruiting" | "in_progress" | "completed" | "trashed";
+type StatusFilter = "all" | "concept" | "recruiting" | "in_progress" | "completed" | "trashed";
 
 const KIND_LABEL: Record<KindFilter, string> = {
   all: "全種別",
@@ -55,6 +55,8 @@ const KIND_LABEL: Record<KindFilter, string> = {
 
 const STATUS_LABEL: Record<StatusFilter, string> = {
   all: "全ステータス",
+  // プロジェクトの下書き。進行役と管理者にしか見えていない
+  concept: "構想",
   recruiting: "募集中",
   in_progress: "進行中",
   completed: "終了",
@@ -62,7 +64,11 @@ const STATUS_LABEL: Record<StatusFilter, string> = {
 };
 
 // 状態の色。文言は STATUS_LABEL と共有し、色だけをここで持つ
-const STATUS_TONE: Record<AdminPostRow["status"], "recruiting" | "inprogress" | "completed"> = {
+const STATUS_TONE: Record<
+  AdminPostRow["status"],
+  "draft" | "recruiting" | "inprogress" | "completed"
+> = {
+  concept: "draft",
   recruiting: "recruiting",
   in_progress: "inprogress",
   completed: "completed",

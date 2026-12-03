@@ -80,6 +80,16 @@ class Project < ApplicationRecord
     (missing_from_earlier_phases + current).uniq
   end
 
+  # フェーズを大まかな状態にまとめる。status の列を消したあとも、管理画面と
+  # サイネージ(段階4まで)は「構想・募集中・進行中・終了」の粒度で見せる。
+  # 立ち上げ〜実行をまとめるのは、どれも「メンバーが決まって動いている」状態のため
+  COARSE_STATUS = {
+    "concept" => "concept", "recruiting" => "recruiting", "kickoff" => "in_progress",
+    "planning" => "in_progress", "executing" => "in_progress", "done" => "completed"
+  }.freeze
+
+  def coarse_status = COARSE_STATUS.fetch(phase)
+
   def sub_leader_participation
     active_project_participations.find(&:role_sub_leader?)
   end
@@ -185,6 +195,10 @@ class Project < ApplicationRecord
 
     where.not(phase: :concept).or(where(owner_id: user.id))
   }
+
+  # 募集中(spec-project-phases-Claude.md §2)の SQL 版。数えるときに使う。
+  # 判定は recruitment_open? と同じ(37日以内)
+  scope :recruitment_open, -> { where("recruiting_since > ?", RECRUITMENT_EXPIRES_AFTER.ago) }
 
   has_many :project_tags, dependent: :destroy
   has_many :tags, through: :project_tags
