@@ -16,6 +16,8 @@ import { fetchTags } from "../api/tags";
 import { useCurrentUser } from "../hooks/useCurrentUser";
 import { flashState } from "../lib/flash";
 import { ProjectFormFields } from "../components/ProjectFormFields";
+import { EventFlyerField, type FlyerChange } from "../components/EventFlyerField";
+import { deleteFlyer, uploadFlyer } from "../api/events";
 import {
   EMPTY_PROJECT_FORM,
   projectFormFrom,
@@ -90,6 +92,8 @@ const TITLE_MAX = 100;
 const DESCRIPTION_MAX = 3000;
 const LOCATION_MAX = 100;
 const EXTERNAL_URL_MAX = 2000;
+// サーバー側の検証と同じ値(backend の Event::MAX_SIGNAGE_MESSAGE_LENGTH)
+const SIGNAGE_MESSAGE_MAX = 40;
 
 // 定員の範囲。サーバー側の検証と同じ値(backend の Event::MAX_CAPACITY)。
 // 空欄は無制限なので、min を付けても未入力は通る
@@ -135,6 +139,11 @@ function PostFormPage({ editingKind }: { editingKind?: Kind }) {
   const [startsAt, setStartsAt] = useState("");
   const [capacity, setCapacity] = useState("");
   const [externalUrl, setExternalUrl] = useState("");
+  // チラシとサイネージでの一言(docs/features/spec-event-flyer-Claude.md)。
+  // 画像はイベントを保存したあとに別に送るので、変えるかどうかだけを持つ
+  const [signageMessage, setSignageMessage] = useState("");
+  const [currentFlyerUrl, setCurrentFlyerUrl] = useState<string | null>(null);
+  const [flyerChange, setFlyerChange] = useState<FlyerChange>({ kind: "keep" });
   // プロジェクトのフェーズのフォーム(components/ProjectFormFields.tsx)。
   // フェーズそのものはプロジェクトの画面で動かすので、ここでは読むだけ。作成では null
   const [projectForm, setProjectForm] = useState<ProjectFormState>(EMPTY_PROJECT_FORM);
@@ -170,6 +179,8 @@ function PostFormPage({ editingKind }: { editingKind?: Kind }) {
           setLocation(post.location);
           setStartsAt(toDateTimeLocal(post.starts_at));
           setExternalUrl(post.external_url ?? "");
+          setSignageMessage(post.signage_message ?? "");
+          setCurrentFlyerUrl(post.flyer_url);
         } else {
           setProjectForm(projectFormFrom(post));
           setProjectPhase(post.phase);
@@ -206,11 +217,16 @@ function PostFormPage({ editingKind }: { editingKind?: Kind }) {
                 capacity: capacity === "" ? null : Number(capacity),
                 // 空欄は null。空文字を送ると「空文字のリンク」が保存される
                 external_url: externalUrl === "" ? null : externalUrl,
+                signage_message: signageMessage.trim() === "" ? null : signageMessage,
                 tag_names: selectedTagNames,
               },
             }),
           },
         );
+        // 画像は本文が画像そのものなので、イベントを保存してから別に送る。
+        // 作成のときは、ここで初めてイベントの id が分かる
+        if (flyerChange.kind === "replace") await uploadFlyer(created.id, flyerChange.image);
+        if (flyerChange.kind === "remove") await deleteFlyer(created.id);
         // 画面が変わるだけでは「作られた」と言い切れない。
         // 他の操作はすべて文言で伝えている(Issue #191)
         navigate(`/events/${created.id}`, {
@@ -446,6 +462,29 @@ function PostFormPage({ editingKind }: { editingKind?: Kind }) {
                     width="100%"
                   />
                 </FormControl>
+              )}
+
+              {kind === "event" && (
+                <>
+                  <FormControl
+                    label="サイネージでの一言"
+                    statusLabels={OPTIONAL}
+                    helpMessage="部室の前の画面で、イベント名の上に出ます。空欄なら日付や残りの席から自動で作ります"
+                    exampleMessage="はじめてでも大丈夫。部室で一緒に作ろう"
+                  >
+                    <Input
+                      value={signageMessage}
+                      onChange={(e) => setSignageMessage(e.target.value)}
+                      maxLength={SIGNAGE_MESSAGE_MAX}
+                      width="100%"
+                    />
+                  </FormControl>
+                  <EventFlyerField
+                    currentUrl={currentFlyerUrl}
+                    change={flyerChange}
+                    onChange={setFlyerChange}
+                  />
+                </>
               )}
             </Stack>
           </Panel>
