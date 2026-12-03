@@ -36,6 +36,20 @@ RSpec.describe Project, type: :model do
       expect(project).to be_phase_done
     end
 
+    it "phase を直接入れたときは status から決め直さない" do
+      project = create(:project, status: :recruiting, phase: :concept)
+
+      expect(project).to be_phase_concept
+    end
+
+    it "phase を直接入れて作ったあとでも、status を変えれば合わせる" do
+      project = create(:project, status: :recruiting, phase: :recruiting)
+
+      project.update!(status: :in_progress)
+
+      expect(project).to be_phase_executing
+    end
+
     # 30日の数え始めが保存のたびにずれると、「まだ募集しますか？」が出なくなる
     it "status を変えない保存では募集の時刻を動かさない" do
       project = create(:project, status: :recruiting)

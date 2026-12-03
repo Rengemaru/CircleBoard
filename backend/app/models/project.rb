@@ -70,7 +70,18 @@ class Project < ApplicationRecord
   # **status から phase を決める。フロントが phase に切り替わるまでの間だけ。**
   # 今の画面と API はまだ status を書くので、phase が取り残されないようにする。
   # status の列を消す PR(spec-project-phases-Claude.md §10 の 11)で一緒に消す
-  before_validation :sync_phase_with_status, if: -> { new_record? || will_save_change_to_status? }
+  #
+  # **phase を直接入れたときは合わせない。** フェーズを動かす API や構想として作るときは
+  # phase が正で、status から決め直すと上書きしてしまう。phase の初期値(0:構想)と
+  # 同じ値を入れたときは「変わった」と判定されないので、代入されたかどうかを自分で覚える
+  before_validation :sync_phase_with_status,
+                    if: -> { !@phase_assigned && (new_record? || will_save_change_to_status?) }
+  after_save { @phase_assigned = false }
+
+  def phase=(value)
+    @phase_assigned = true
+    super
+  end
 
   # 定員の範囲(2026-09-12 の監査で追加。オーナー承認済み)。
   #
@@ -113,8 +124,9 @@ class Project < ApplicationRecord
   # completed → 完了)。募集に入るときは、募集の30日をここから数える
   PHASE_FOR_STATUS = { "recruiting" => :recruiting, "in_progress" => :executing, "completed" => :done }.freeze
 
+  # phase= を通すと「直接入れた」扱いになるので、属性を直接書く
   def sync_phase_with_status
-    self.phase = PHASE_FOR_STATUS.fetch(status)
+    self[:phase] = PHASE_FOR_STATUS.fetch(status)
     self.recruiting_since = phase_recruiting? ? (recruiting_since || Time.current) : nil
   end
 end
