@@ -15,9 +15,15 @@ import { apiFetch } from "../api/client";
 import { fetchTags } from "../api/tags";
 import { useCurrentUser } from "../hooks/useCurrentUser";
 import { flashState } from "../lib/flash";
-import { Select } from "smarthr-ui";
+import { ProjectFormFields } from "../components/ProjectFormFields";
+import {
+  EMPTY_PROJECT_FORM,
+  projectFormFrom,
+  projectFormPayload,
+  type ProjectFormState,
+} from "../lib/projectForm";
 import type { EventDetail, Tag } from "../types/event";
-import type { ProjectSummary } from "../types/project";
+import type { ProjectPhase, ProjectSummary } from "../types/project";
 
 // 企画作成(wireframes/wireframe-member.html ⑥)。要ログイン。
 //
@@ -26,14 +32,6 @@ import type { ProjectSummary } from "../types/project";
 //   イベント   … 単発。楽しむ・学ぶ。未ログインでも閲覧可能
 //   プロジェクト … 継続的にコミットして成果物を作る。ログイン必須
 type Kind = "event" | "project";
-
-type ProjectStatus = "recruiting" | "in_progress" | "completed";
-
-const STATUS_LABEL: Record<ProjectStatus, string> = {
-  recruiting: "募集中",
-  in_progress: "進行中",
-  completed: "完了",
-};
 
 // URL の ?kind= から種類を決める。想定外の値と未指定はイベントに倒す。
 // 種類は作成後に変えられないので、黙って別のものを作らないよう既定を1つに固定する
@@ -66,9 +64,8 @@ const EVENT_TEMPLATE = `# このイベントについて
 
 # 持ち物・事前準備`;
 
-const PROJECT_TEMPLATE = `# このプロジェクトについて
-
-# 作るもの・目指す成果物
+// 「何を作るか」は別の欄(goal)にしたので、ここは「なぜ作るか」から書き始める
+const PROJECT_TEMPLATE = `# なぜ作るか
 
 # 使う技術
 
@@ -92,7 +89,6 @@ const REQUIRED = <StatusLabel type="red">必須</StatusLabel>;
 const TITLE_MAX = 100;
 const DESCRIPTION_MAX = 3000;
 const LOCATION_MAX = 100;
-const SCHEDULE_MAX = 100;
 const EXTERNAL_URL_MAX = 2000;
 
 // 定員の範囲。サーバー側の検証と同じ値(backend の Event::MAX_CAPACITY)。
@@ -139,10 +135,10 @@ function PostFormPage({ editingKind }: { editingKind?: Kind }) {
   const [startsAt, setStartsAt] = useState("");
   const [capacity, setCapacity] = useState("");
   const [externalUrl, setExternalUrl] = useState("");
-  const [meetingSchedule, setMeetingSchedule] = useState("");
-  // プロジェクトの進行状況。募集中 → 進行中 → 完了 の遷移は編集にしか手段が無い
-  // (docs/api-spec.md §3)。イベントの status は API が受け取らないので出さない
-  const [status, setStatus] = useState<ProjectStatus>("recruiting");
+  // プロジェクトのフェーズのフォーム(components/ProjectFormFields.tsx)。
+  // フェーズそのものはプロジェクトの画面で動かすので、ここでは読むだけ。作成では null
+  const [projectForm, setProjectForm] = useState<ProjectFormState>(EMPTY_PROJECT_FORM);
+  const [projectPhase, setProjectPhase] = useState<ProjectPhase | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // 読み込みが終わるまでフォームを出さない。空欄を出すと、書き換えたつもりの
@@ -168,15 +164,15 @@ function PostFormPage({ editingKind }: { editingKind?: Kind }) {
         if (cancelled) return;
         setTitle(post.title);
         setDescription(post.description);
-        setCapacity(post.capacity === null ? "" : String(post.capacity));
         setSelectedTagNames(post.tags.map((tag: Tag) => tag.name));
         if (editingKind === "event") {
+          setCapacity(post.capacity === null ? "" : String(post.capacity));
           setLocation(post.location);
           setStartsAt(toDateTimeLocal(post.starts_at));
           setExternalUrl(post.external_url ?? "");
         } else {
-          setMeetingSchedule(post.meeting_schedule ?? "");
-          setStatus(post.status as ProjectStatus);
+          setProjectForm(projectFormFrom(post));
+          setProjectPhase(post.phase);
         }
         setLoadingPost(false);
       })
@@ -226,21 +222,22 @@ function PostFormPage({ editingKind }: { editingKind?: Kind }) {
           {
             method: editing ? "PUT" : "POST",
             body: JSON.stringify({
+              // 作成は必ず構想(下書き)になる。フェーズはプロジェクトの画面で動かす
+              // (docs/api-spec.md §3)
               project: {
                 title,
                 description,
-                meeting_schedule: meetingSchedule,
-                capacity: capacity === "" ? null : Number(capacity),
                 tag_names: selectedTagNames,
-                // 作成では受け取らない。作った直後は必ず募集中
-                ...(editing ? { status } : {}),
+                ...projectFormPayload(projectForm),
               },
             }),
           },
         );
         navigate(`/projects/${created.id}`, {
           state: flashState(
-            editing ? "プロジェクトを編集しました。" : "プロジェクトを作成しました。",
+            editing
+              ? "プロジェクトを編集しました。"
+              : "構想（下書き）として作りました。まだあなたと管理者にしか見えません。",
           ),
         });
       }
@@ -285,6 +282,43 @@ function PostFormPage({ editingKind }: { editingKind?: Kind }) {
       </MemberPage>
     );
   }
+
+  // タイトルと説明は、イベントでは「内容」の節に、プロジェクトでは「構想で決めること」の
+  // 節に置く。プロジェクトはタイトル → 何を作るか → 終わる日 → 説明の順に読ませたいため
+  const titleField = (
+    <FormControl label="タイトル" statusLabels={REQUIRED}>
+      <Input
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        maxLength={TITLE_MAX}
+        required
+        width="100%"
+      />
+    </FormControl>
+  );
+
+  const descriptionField = (
+    <>
+      {/* テンプレートは placeholder として表示する。初期値として入れると、
+        消さずにそのまま送信されてしまう(wireframe-member.html ⑥の注記) */}
+      {/* プロジェクトの説明は任意。募集に出すときに要る「何を作るか」は別の欄(goal)にある
+          (spec-v2.2.md §2.3) */}
+      <FormControl
+        label={kind === "event" ? "概要" : "説明"}
+        statusLabels={kind === "event" ? REQUIRED : OPTIONAL}
+        helpMessage="Markdown で書けます。`# 見出し` で節に分かれ、箇条書き・太字・リンク・表・コードが使えます"
+      >
+        <MarkdownField
+          value={description}
+          onChange={setDescription}
+          rows={10}
+          maxLetters={DESCRIPTION_MAX}
+          placeholder={kind === "event" ? EVENT_TEMPLATE : PROJECT_TEMPLATE}
+          required={kind === "event"}
+        />
+      </FormControl>
+    </>
+  );
 
   // フォーム1枚の画面なので NARROW。DEFAULT だと1行のタイトル欄が
   // 1000px を超えて読みにくくなる(docs/spec-layout-unification.md §5)
@@ -341,130 +375,92 @@ function PostFormPage({ editingKind }: { editingKind?: Kind }) {
           </Panel>
         )}
 
-        <Panel title="内容">
-          {/* 項目の間隔は Stack で決める。FormControl は自分では下余白を持たない */}
-          <Stack gap={1.25}>
-            <FormControl label="タイトル" statusLabels={REQUIRED}>
-              <Input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                maxLength={TITLE_MAX}
-                required
-                width="100%"
-              />
-            </FormControl>
+        {kind === "event" && (
+          <Panel title="内容">
+            {/* 項目の間隔は Stack で決める。FormControl は自分では下余白を持たない */}
+            <Stack gap={1.25}>
+              {titleField}
+              {descriptionField}
 
-            {/* テンプレートは placeholder として表示する。初期値として入れると、
-              消さずにそのまま送信されてしまう(wireframe-member.html ⑥の注記) */}
-            <FormControl
-              label="概要"
-              statusLabels={REQUIRED}
-              helpMessage="Markdown で書けます。`# 見出し` で節に分かれ、箇条書き・太字・リンク・表・コードが使えます"
-            >
-              <MarkdownField
-                value={description}
-                onChange={setDescription}
-                rows={10}
-                maxLetters={DESCRIPTION_MAX}
-                placeholder={kind === "event" ? EVENT_TEMPLATE : PROJECT_TEMPLATE}
-                required
-              />
-            </FormControl>
+              {kind === "event" && (
+                <>
+                  <FormControl
+                    label="開催場所"
+                    statusLabels={REQUIRED}
+                    exampleMessage="部室A / オンライン（Zoom）"
+                  >
+                    <Input
+                      value={location}
+                      onChange={(e) => setLocation(e.target.value)}
+                      maxLength={LOCATION_MAX}
+                      required
+                      width="100%"
+                    />
+                  </FormControl>
+                  <FormControl label="開催日時" statusLabels={REQUIRED}>
+                    <Input
+                      type="datetime-local"
+                      value={startsAt}
+                      onChange={(e) => setStartsAt(e.target.value)}
+                      required
+                      width="100%"
+                    />
+                  </FormControl>
+                </>
+              )}
 
-            {kind === "event" ? (
-              <>
+              {/* 任意であることはラベルの文字ではなくステータスラベルで示す。
+              空欄にしたときの挙動は helpMessage に分ける。
+              ラベルに混ぜると2通りの書き方になる(Issue #58)。
+              プロジェクトの定員は「募集で決めること」の節にある */}
+              {kind === "event" && (
                 <FormControl
-                  label="開催場所"
-                  statusLabels={REQUIRED}
-                  exampleMessage="部室A / オンライン（Zoom）"
+                  label="定員"
+                  statusLabels={OPTIONAL}
+                  helpMessage="空欄にすると無制限になります"
                 >
                   <Input
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    maxLength={LOCATION_MAX}
-                    required
+                    type="number"
+                    value={capacity}
+                    onChange={(e) => setCapacity(e.target.value)}
+                    min={CAPACITY_MIN}
+                    max={CAPACITY_MAX}
                     width="100%"
                   />
                 </FormControl>
-                <FormControl label="開催日時" statusLabels={REQUIRED}>
-                  <Input
-                    type="datetime-local"
-                    value={startsAt}
-                    onChange={(e) => setStartsAt(e.target.value)}
-                    required
-                    width="100%"
-                  />
-                </FormControl>
-              </>
-            ) : (
-              <FormControl
-                label="MTGの予定"
-                statusLabels={OPTIONAL}
-                exampleMessage="毎週水曜 19:00〜"
-              >
-                <Input
-                  value={meetingSchedule}
-                  onChange={(e) => setMeetingSchedule(e.target.value)}
-                  maxLength={SCHEDULE_MAX}
-                  width="100%"
-                />
-              </FormControl>
-            )}
+              )}
 
-            {/* 進行状況は編集でだけ出す。作った直後は必ず募集中で、
-              募集中 → 進行中 → 完了 の遷移は編集にしか手段が無い
-              (docs/api-spec.md §3)。イベントの status は API が受け取らない */}
-            {editing && kind === "project" && (
-              <FormControl label="進行状況">
-                <Select
-                  value={status}
-                  options={(Object.keys(STATUS_LABEL) as ProjectStatus[]).map((key) => ({
-                    label: STATUS_LABEL[key],
-                    value: key,
-                  }))}
-                  onChangeValue={(value) => setStatus(value)}
-                  width="100%"
-                />
-              </FormControl>
-            )}
-
-            {/* 任意であることはラベルの文字ではなくステータスラベルで示す。
-              空欄にしたときの挙動は helpMessage に分ける。
-              ラベルに混ぜると2通りの書き方になる(Issue #58) */}
-            <FormControl
-              label="定員"
-              statusLabels={OPTIONAL}
-              helpMessage="空欄にすると無制限になります"
-            >
-              <Input
-                type="number"
-                value={capacity}
-                onChange={(e) => setCapacity(e.target.value)}
-                min={CAPACITY_MIN}
-                max={CAPACITY_MAX}
-                width="100%"
-              />
-            </FormControl>
-
-            {/* 外部リンクはイベントのみ。projects テーブルに列を作っていない
+              {/* 外部リンクはイベントのみ。projects テーブルに列を作っていない
               (docs/er.md)。connpass や Google フォームへの導線に使う */}
-            {kind === "event" && (
-              <FormControl
-                label="外部リンク"
-                statusLabels={OPTIONAL}
-                exampleMessage="https://connpass.com/event/xxxxx"
-              >
-                <Input
-                  type="url"
-                  value={externalUrl}
-                  onChange={(e) => setExternalUrl(e.target.value)}
-                  maxLength={EXTERNAL_URL_MAX}
-                  width="100%"
-                />
-              </FormControl>
-            )}
-          </Stack>
-        </Panel>
+              {kind === "event" && (
+                <FormControl
+                  label="外部リンク"
+                  statusLabels={OPTIONAL}
+                  exampleMessage="https://connpass.com/event/xxxxx"
+                >
+                  <Input
+                    type="url"
+                    value={externalUrl}
+                    onChange={(e) => setExternalUrl(e.target.value)}
+                    maxLength={EXTERNAL_URL_MAX}
+                    width="100%"
+                  />
+                </FormControl>
+              )}
+            </Stack>
+          </Panel>
+        )}
+
+        {/* プロジェクトの決めることを、フェーズの順に節に分けて出す */}
+        {kind === "project" && (
+          <ProjectFormFields
+            title={titleField}
+            description={descriptionField}
+            value={projectForm}
+            onChange={(patch) => setProjectForm((current) => ({ ...current, ...patch }))}
+            phase={editing ? projectPhase : null}
+          />
+        )}
 
         {/* 候補から選ぶことも、無い名前を打って足すこともできる
             (docs/spec-tags.md §3.5) */}
