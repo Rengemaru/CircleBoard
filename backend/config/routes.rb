@@ -6,6 +6,8 @@ Rails.application.routes.draw do
     # 単数形リソース。ログイン中のセッションは常に1つなのでIDを取らない
     resource :session, only: [ :show, :create, :destroy ]
     resources :events, only: [ :index, :show, :create, :update, :destroy ] do
+      # チラシの画像(1枚まで)。本文に画像のバイト列をそのまま送る(docs/api-spec.md §2)
+      resource :flyer, only: [ :show, :update, :destroy ], controller: "event_flyers"
       # 1人につき1つなので単数形。参加表明とキャンセルだけを持つ
       resource :participation, only: [ :create, :destroy ], controller: "event_participations"
     end

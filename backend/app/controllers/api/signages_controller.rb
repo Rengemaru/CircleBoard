@@ -39,7 +39,7 @@ module Api
     # 除外条件(過去 / completed / trashed)は spotlight_targets が持っている
     def spotlight_events
       Event.spotlight_targets
-           .includes(:tags)
+           .includes(:tags, :flyer_info)
            .order(pinned: :desc, spotlight_score: :desc, starts_at: :asc)
            .limit(SPOTLIGHT_EVENTS_LIMIT)
     end

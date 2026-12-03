@@ -97,7 +97,9 @@ RSpec.describe "GET /api/signage", type: :request do
 
       expect(response.parsed_body["spotlight_events"].first.keys).to contain_exactly(
         "id", "title", "starts_at", "days_until", "location", "description",
-        "tags", "pinned", "detail_url"
+        "tags", "pinned", "detail_url",
+        # 2026-12 追加(docs/api-spec.md §2「イベントのチラシ」)
+        "flyer_url", "signage_message"
       )
     end
 

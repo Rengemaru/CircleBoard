@@ -39,7 +39,10 @@ class EventSerializer
       # (wireframes/wireframe-admin.html A2「一般ユーザーには見せない」)
       pinned: @event.pinned,
       external_url: @event.external_url,
-      tags: @event.tags.map { TagSerializer.new(_1).as_json }
+      tags: @event.tags.map { TagSerializer.new(_1).as_json },
+      # チラシとサイネージでの一言(2026-12 追加。docs/features/spec-event-flyer-Claude.md)
+      flyer_url: flyer_url,
+      signage_message: @event.signage_message
     }
 
     # 未ログインならここで返す。owner キーごと存在しない
@@ -73,8 +76,17 @@ class EventSerializer
       description: @event.description,
       tags: @event.tags.map { TagSerializer.new(_1).as_json },
       pinned: @event.pinned,
-      detail_url: SignageUrl.for("events", @event.id)
+      detail_url: SignageUrl.for("events", @event.id),
+      flyer_url: flyer_url,
+      signage_message: @event.signage_message
     }
+  end
+
+  # 画像の URL。更新時刻の印(?v=)を付け、載せ直したらブラウザが取り直すようにする。
+  # flyer_info は本体を読まない関連(Event#flyer_info)。呼び出し側で includes しておく
+  def flyer_url
+    info = @event.flyer_info
+    info && "/api/events/#{@event.id}/flyer?v=#{info.updated_at.to_i}"
   end
 
   def signed_in? = @current_user.present?
