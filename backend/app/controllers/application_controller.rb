@@ -66,6 +66,13 @@ class ApplicationController < ActionController::API
     current_user.admin? || resource.owner_id == current_user.id
   end
 
+  # プロジェクトを運営してよいのは、進行役・副進行役・管理者(spec-v2.2.md §4.1)。
+  # 副進行役は進行役と同じ操作ができる(決定事項 §5.1)
+  def project_leader_or_admin?(project)
+    owner_or_admin?(project) ||
+      project.sub_leader_participation&.user_id == current_user.id
+  end
+
   # 1つの企画・プロフィールに付けられるタグの数(docs/spec-tags.md §3.2)。
   # User::MAX_TAGS と同じ値だが、あちらは「その人のスキル」、こちらは
   # 「企画の分野」で意味が違うので、同じ定数を共有しない
@@ -112,7 +119,11 @@ class ApplicationController < ActionController::API
   #
   # code は Rails のステータスシンボルをそのまま文字列にしている
   # (:unauthorized → "unauthorized")。対応表を別に持つと二重管理になるため。
-  def render_error(status, message)
-    render json: { error: { code: status.to_s, message: message } }, status: status
+  #
+  # details は、画面が次に何をすればよいかを出すのに要る追加の情報
+  # (例: フェーズを進めるのに足りない項目の missing。docs/api-spec.md §3)。
+  # code と message の形は変えず、キーを足すだけにする
+  def render_error(status, message, **details)
+    render json: { error: { code: status.to_s, message: message, **details } }, status: status
   end
 end
