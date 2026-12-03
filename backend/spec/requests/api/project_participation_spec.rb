@@ -80,6 +80,21 @@ RSpec.describe "プロジェクトの参加申請と参加者一覧", type: :req
       expect(response).to have_http_status(:unprocessable_entity)
     end
 
+    # 同時に2回押されると、アプリ層の確認を2本とも通り抜ける。
+    # そのときは UNIQUE(project_id, user_id) が弾き、422 で返す
+    it "アプリ層の確認をすり抜けても、DB が二重参加を弾いて 422 を返す" do
+      create(:project_participation, project: project, user: member)
+      allow_any_instance_of(Api::ProjectParticipationsController)
+        .to receive(:already_joined?).and_return(false)
+      sign_in(member)
+
+      expect {
+        post "/api/projects/#{project.id}/participation"
+      }.not_to change(ProjectParticipation, :count)
+
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+
     it "定員を超えると 422 を返す" do
       2.times { create(:project_participation, project: project, user: create(:user)) }
       sign_in(member)
