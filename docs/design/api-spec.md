@@ -347,15 +347,63 @@ enum の整数（0:recruiting 1:in_progress 2:completed）がそのままこの�
 }
 ```
 
+**2026-12 に足すキー**（プロジェクト運営機能の段階1。ログイン中の全員に返す）
+
+| キー | 内容 |
+|---|---|
+| `phase` | `concept` / `recruiting` / `kickoff` / `planning` / `executing` / `done` |
+| `goal` / `ends_on` / `weekly_hours` / `contact_method` / `recruiting_roles` / `task_location` / `retrospective` / `deliverable_url` | フォームの列。未入力は `null` |
+| `recruiting` | 募集中か（真偽値。フェーズ2〜4で `true` なら追加募集） |
+| `recruitment_closed` | `{ "at": "…", "reason": "capacity" }` か `null`。最後に閉じたとき |
+| `completed_at` | 完了にした時刻か `null` |
+| `sub_leader` | `{ id, name }` か `null` |
+| `participants[].role` | `member` / `core` / `sub_leader` |
+| `requirements` | `[{ id, body, priority, position, shelved }]`（`priority` は `must` / `nice_to_have` / `not_this_time`） |
+| `missing` | 今のフェーズを出るのに足りない項目の名前の配列（例 `["sub_leader", "core_members"]`） |
+| `current_user_role` | `owner` / `sub_leader` / `core` / `member` / `null` |
+| `owner_transfer_requested` | 引き継ぎを頼んでいるか。**進行役と副進行役だけ**に返す（ほかの人にはキーごと返さない） |
+
+`status` のキーは、フロントが `phase` に切り替わったら消す。
+
 ### `POST /api/projects` / `PATCH /api/projects/:id` / `DELETE /api/projects/:id`
 
 イベントと同じ形。`status` は `recruiting` / `in_progress` / `completed` の3値。
+
+**2026-12 から：** `POST` は**構想（`phase: concept`）で作る**。必須は `title` だけ。`phase` は受け付けない（下の `PUT /phase` で動かす）。
+`PATCH` で直せるのは `title` / `goal` / `description` / `ends_on` / `weekly_hours` / `contact_method` / `meeting_schedule` / `activity_schedule` / `recruiting_roles` / `capacity` / `task_location` / `retrospective` / `deliverable_url` / タグ。
+直せるのは進行役・副進行役・管理者。`task_location` は段階6まで `circleboard` だけ受け付ける（`github` は 422）。
 
 ### `POST /api/projects/:id/participation` — 参加申請 🔒メンバー
 
 → 201。MVPでは即時承認（`status: approved`、`approved_at` は現在時刻）。
 
-**脱退APIは作らない**（MVP対象外。`rails console` で対応）。
+**2026-12 から：** 承認の列（`status`・`approved_at`）はなくなる。**募集中でないプロジェクトには 422**（「募集していません」）。
+定員に達したら、その参加で募集を閉じる。
+
+### フェーズと運営の操作（2026-12 追加）
+
+仕様は `docs/features/spec-project-phases-Claude.md`、権限は `spec-v2.2.md` §4.1。成功は特に書かない限り**更新後のプロジェクトの詳細（200）**。
+
+| メソッド | パス | 誰が | 本文 | 失敗 |
+|---|---|---|---|---|
+| `PUT` | `/api/projects/:id/phase` | 進行役・副進行役・管理者 | `{ "phase": "kickoff" }` | 隣でないフェーズ・足りない項目は 422（下） |
+| `POST` | `/api/projects/:id/recruitment` | 同上 | なし | フェーズ0・5 は 422 |
+| `DELETE` | `/api/projects/:id/recruitment` | 同上 | なし | 募集していなければ 422 |
+| `PATCH` | `/api/projects/:id/participations/:participation_id` | 同上（`sub_leader` にする・外すのは進行役・管理者だけ） | `{ "role": "core" }` | 副進行役がすでにいれば 422 |
+| `POST` | `/api/projects/:id/owner_transfer` | 進行役 | なし | 副進行役がいなければ 422 |
+| `PUT` | `/api/projects/:id/owner_transfer` | 副進行役 | なし | 頼まれていなければ 422 |
+| `DELETE` | `/api/projects/:id/owner_transfer` | 進行役（取り消す）・副進行役（断る） | なし | 頼まれていなければ 422 |
+| `POST` | `/api/projects/:id/requirements` | 参加中のメンバー・進行役・副進行役・管理者 | `{ "body": "…", "priority": "must" }` | 201 で要件を返す |
+| `PATCH` | `/api/projects/:id/requirements/:requirement_id` | 進行役・副進行役・管理者 | `body` / `priority` / `position` / `shelved` | |
+| `POST` | `/api/projects/:id/duplication` | 進行役・副進行役・管理者 | なし | 201 で新しいプロジェクトの詳細を返す |
+
+フェーズを進めるのに足りないものがあるときは、**エラーの中に `missing` を足して** 422 を返す。
+
+```json
+{ "error": { "code": "unprocessable_entity", "message": "立ち上げを終えるには、次の項目が足りません", "missing": ["sub_leader", "requirements"] } }
+```
+
+構想のプロジェクトに、進行役と管理者以外がどのエンドポイントで触れても **404**。
 
 ---
 
