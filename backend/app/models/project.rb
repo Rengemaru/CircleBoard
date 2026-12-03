@@ -8,7 +8,8 @@ class Project < ApplicationRecord
        prefix: true
   enum :recruitment_close_reason, { manual: 0, capacity: 1, kickoff: 2 }, prefix: :recruitment_closed_by
   # 段階6(GitHub 連携)までは circleboard だけを受け付ける。弾くのは API 側で行う
-  enum :task_location, { circleboard: 0, github: 1 }, prefix: :tasks_on
+  # validate: true で、知らない値を 500 ではなく 422 にする
+  enum :task_location, { circleboard: 0, github: 1 }, prefix: :tasks_on, validate: { allow_nil: true }
   enum :visibility, { active: 0, trashed: 1 }
   # 🟡 DBだけ。UIとロジックは作らない
   enum :recurrence_type, { one_time: 0, recurring: 1 }, prefix: true
