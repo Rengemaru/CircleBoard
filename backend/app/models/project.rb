@@ -104,7 +104,10 @@ class Project < ApplicationRecord
   MAX_SCHEDULE_LENGTH = 100
 
   validates :title, presence: true, length: { maximum: MAX_TITLE_LENGTH }
-  validates :description, presence: true, length: { maximum: MAX_DESCRIPTION_LENGTH }
+  # 説明は空でもよい(2026-12。spec-v2.2.md §2.3)。必須の「何を作るか」は goal に分けた。
+  # 列は NOT NULL のままなので、送られてこなかったときは空文字にする
+  attribute :description, :string, default: ""
+  validates :description, length: { maximum: MAX_DESCRIPTION_LENGTH }
   validates :activity_schedule, length: { maximum: MAX_SCHEDULE_LENGTH }
   validates :meeting_schedule, length: { maximum: MAX_SCHEDULE_LENGTH }
 
@@ -142,6 +145,7 @@ class Project < ApplicationRecord
   # **phase を直接入れたときは合わせない。** フェーズを動かす API や構想として作るときは
   # phase が正で、status から決め直すと上書きしてしまう。phase の初期値(0:構想)と
   # 同じ値を入れたときは「変わった」と判定されないので、代入されたかどうかを自分で覚える
+  before_validation { self.description = "" if description.nil? }
   before_validation :sync_phase_with_status,
                     if: -> { !@phase_assigned && (new_record? || will_save_change_to_status?) }
   after_save { @phase_assigned = false }

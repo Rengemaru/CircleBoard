@@ -32,7 +32,10 @@ module Api
       tags = resolve_tag_names(tag_names_param, category: :project_event)
       return render_error(:unprocessable_entity, "タグの指定が正しくありません") if tags.nil?
 
-      project = current_user.owned_projects.new(project_params)
+      # 作成は必ず構想(下書き)で作る(docs/api-spec.md §3)。フェーズは PUT /phase で動かすので、
+      # ここでは status も受け取らない
+      project = current_user.owned_projects.new(project_params.except(:status))
+      project.phase = :concept
       project.tags = tags
 
       if project.save
