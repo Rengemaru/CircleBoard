@@ -9,7 +9,7 @@ module Api
 
     def index
       # includes はN+1対策。1件ずつ関連を引きに行かせない(AGENTS.md §3-3)
-      events = Event.active.includes(:tags, :owner, :active_event_participations)
+      events = Event.active.includes(:tags, :owner, :flyer_info, :active_event_participations)
       events = filter_by_status(events)
       events = filter_by_tag(events)
       events = filter_by_title(events)
@@ -115,7 +115,7 @@ module Api
 
     def set_event
       @event = Event.active
-                    .includes(:tags, :owner, active_event_participations: :user)
+                    .includes(:tags, :owner, :flyer_info, active_event_participations: :user)
                     .find_by(id: params[:id])
       return if @event
 
@@ -140,7 +140,9 @@ module Api
 
     def event_params
       params.require(:event).permit(
-        :title, :description, :location, :starts_at, :capacity, :external_url
+        :title, :description, :location, :starts_at, :capacity, :external_url,
+        # サイネージでの一言(2026-12 追加。docs/api-spec.md §2)
+        :signage_message
       )
     end
   end

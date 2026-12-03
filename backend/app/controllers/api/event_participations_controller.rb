@@ -59,7 +59,7 @@ module Api
     # フロントは再取得せずに画面を更新できる
     def event_json
       event = Event.active
-                   .includes(:tags, :owner, active_event_participations: :user)
+                   .includes(:tags, :owner, :flyer_info, active_event_participations: :user)
                    .find(@event.id)
       EventSerializer.new(event, current_user: current_user, detail: true).as_json
     end
