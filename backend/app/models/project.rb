@@ -1,5 +1,14 @@
 class Project < ApplicationRecord
   enum :status, { recruiting: 0, in_progress: 1, completed: 2 }
+  # 6つのフェーズ(spec-v2.2.md §2.3、docs/features/spec-project-phases-Claude.md §1)。
+  # status と同じく recruiting? を作ると名前がぶつかるので、prefix を付けて
+  # phase_recruiting? のように呼ぶ
+  enum :phase,
+       { concept: 0, recruiting: 1, kickoff: 2, planning: 3, executing: 4, done: 5 },
+       prefix: true
+  enum :recruitment_close_reason, { manual: 0, capacity: 1, kickoff: 2 }, prefix: :recruitment_closed_by
+  # 段階6(GitHub 連携)までは circleboard だけを受け付ける。弾くのは API 側で行う
+  enum :task_location, { circleboard: 0, github: 1 }, prefix: :tasks_on
   enum :visibility, { active: 0, trashed: 1 }
   # 🟡 DBだけ。UIとロジックは作らない
   enum :recurrence_type, { one_time: 0, recurring: 1 }, prefix: true
@@ -30,6 +39,38 @@ class Project < ApplicationRecord
   validates :description, presence: true, length: { maximum: MAX_DESCRIPTION_LENGTH }
   validates :activity_schedule, length: { maximum: MAX_SCHEDULE_LENGTH }
   validates :meeting_schedule, length: { maximum: MAX_SCHEDULE_LENGTH }
+
+  # フェーズのフォームの列(2026-12 追加)。どれも NULL可で、必須かどうかは
+  # フェーズを動かすときに見る(spec-project-phases-Claude.md §1)。ここは形だけを見る
+  MAX_GOAL_LENGTH = 1000
+  # 「Discord の #webapp チャンネル」「フロントエンド・未経験OK」程度の1行
+  MAX_SHORT_TEXT_LENGTH = 100
+  # 振り返り3行。1行100字を目安にする
+  MAX_RETROSPECTIVE_LENGTH = 300
+  MAX_DELIVERABLE_URL_LENGTH = 2000
+  # 週に使う時間の目安。168(1週間の時間)を超える値は入力の誤りなので弾く
+  MAX_WEEKLY_HOURS = 168
+
+  validates :goal, length: { maximum: MAX_GOAL_LENGTH }
+  validates :contact_method, length: { maximum: MAX_SHORT_TEXT_LENGTH }
+  validates :recruiting_roles, length: { maximum: MAX_SHORT_TEXT_LENGTH }
+  validates :retrospective, length: { maximum: MAX_RETROSPECTIVE_LENGTH }
+  validates :weekly_hours,
+            numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: MAX_WEEKLY_HOURS },
+            allow_nil: true
+  # Event#external_url と同じ理由で javascript: を弾く
+  validates :deliverable_url,
+            length: { maximum: MAX_DELIVERABLE_URL_LENGTH },
+            format: {
+              with: HTTP_URL_SCHEME,
+              message: "は http:// または https:// で始めてください",
+              allow_blank: true
+            }
+
+  # **status から phase を決める。フロントが phase に切り替わるまでの間だけ。**
+  # 今の画面と API はまだ status を書くので、phase が取り残されないようにする。
+  # status の列を消す PR(spec-project-phases-Claude.md §10 の 11)で一緒に消す
+  before_validation :sync_phase_with_status, if: -> { new_record? || will_save_change_to_status? }
 
   # 定員の範囲(2026-09-12 の監査で追加。オーナー承認済み)。
   #
@@ -65,4 +106,15 @@ class Project < ApplicationRecord
            class_name: "ProjectParticipation",
            inverse_of: :project,
            dependent: nil
+
+  private
+
+  # 移行のマイグレーションと同じ対応(recruiting → 募集、in_progress → 実行、
+  # completed → 完了)。募集に入るときは、募集の30日をここから数える
+  PHASE_FOR_STATUS = { "recruiting" => :recruiting, "in_progress" => :executing, "completed" => :done }.freeze
+
+  def sync_phase_with_status
+    self.phase = PHASE_FOR_STATUS.fetch(status)
+    self.recruiting_since = phase_recruiting? ? (recruiting_since || Time.current) : nil
+  end
 end
