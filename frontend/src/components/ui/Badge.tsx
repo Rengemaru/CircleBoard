@@ -9,13 +9,16 @@ import type { ComponentProps } from "react";
 // ピン留めや権限のような「状態ではない属性」はここに入れない。
 // SmartHR は1つのオブジェクトに StatusLabel を複数付けないことを求めており、
 // 並べ替えや絞り込みの基準になる状態にだけ使う。属性は Chip で出す。
-type Tone = "recruiting" | "inprogress" | "completed" | "active" | "suspended" | "grad" | "trashed";
+type Tone =
+  "draft" | "recruiting" | "inprogress" | "completed" | "active" | "suspended" | "grad" | "trashed";
 
 type StatusType = NonNullable<ComponentProps<typeof StatusLabel>["type"]>;
 
 // error / warning は「異常が起きている」ことを表す色。停止も削除も
 // 管理者が意図してやった操作なので、そこまで強い色は当てない
 const TONE: Record<Tone, StatusType> = {
+  // プロジェクトの構想(下書き)。まだ誰にも見えていない
+  draft: "grey",
   recruiting: "blue",
   inprogress: "green",
   completed: "grey",

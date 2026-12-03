@@ -62,8 +62,13 @@ export function MyPage() {
 
     // 失敗を空配列に倒すと、通信できなかったのか企画が0件なのかを
     // 見分けられない。再試行の手がかりも消える(Issue #52)
-    Promise.all([fetchEvents(), fetchProjects()])
-      .then(([events, projects]) => setPosts(splitPosts(events, projects, user.id)))
+    //
+    // 構想(下書き)は既定の一覧に出ないので、別に取って「自分の企画」の先頭に置く。
+    // 自分で作った下書きを開く入口はここしかない(spec-project-phases-Claude.md §1)
+    Promise.all([fetchEvents(), fetchProjects(), fetchProjects({ phase: ["concept"] })])
+      .then(([events, projects, drafts]) =>
+        setPosts(splitPosts(events, [...drafts, ...projects], user.id)),
+      )
       .catch(() => setPostsError(true));
   }, [loading, user]);
 

@@ -31,10 +31,19 @@ export async function rejectWithdrawal(projectId: number, id: number): Promise<v
 export async function fetchProjects(
   // tagIds の複数指定は OR。空配列は「絞り込まない」。
   // q は企画名の部分一致。空文字は「絞り込まない」
-  options: { status?: "recruiting" | "in_progress"; tagIds?: number[]; q?: string } = {},
+  // phase はカンマ区切りで送る。構想(concept)は自分が進行役のものだけが返る
+  options: {
+    status?: "recruiting" | "in_progress";
+    phase?: ProjectPhase[];
+    tagIds?: number[];
+    q?: string;
+  } = {},
 ): Promise<ProjectSummary[]> {
   const params = new URLSearchParams();
   if (options.status !== undefined) params.set("status", options.status);
+  if (options.phase !== undefined && options.phase.length > 0) {
+    params.set("phase", options.phase.join(","));
+  }
   if (options.tagIds !== undefined && options.tagIds.length > 0) {
     params.set("tag_ids", options.tagIds.join(","));
   }
