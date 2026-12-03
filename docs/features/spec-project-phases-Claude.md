@@ -93,7 +93,7 @@
 
 | `type` | 出す条件 | 宛先 |
 |---|---|---|
-| `project_next_step` | 今のフェーズを出るのに足りないものがある（フェーズ0〜2）。`missing` に足りない項目を入れる | 進行役 |
+| `project_next_step` | 構想・立ち上げで、今のフェーズを出るのに足りないものがある。または、通ってきたフェーズの必須が空（移行したプロジェクト）。`missing` に項目を入れる。募集の「参加者が1人以上」は進行役が埋められないので出さない（2026-12-03 実装時に修正） | 進行役 |
 | `project_recruitment_check` | 募集中で、`recruiting_since` から30日〜37日 | 進行役 |
 | `project_end_date_passed` | フェーズ1〜4で、`ends_on` が今日より前 | 進行役 |
 | `project_owner_transfer` | `owner_transfer_requested_at` が入っている | 副進行役 |
