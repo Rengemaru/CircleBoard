@@ -35,6 +35,16 @@ RSpec.describe "複製して次のシーズンを作る", type: :request do
     expect(copy.project_participations).to be_empty
   end
 
+  it "要件は見送りを除いて写す" do
+    project.requirements.create!(body: "予約できる", priority: :must)
+    project.requirements.create!(body: "やめたもの", shelved_at: Time.current)
+    sign_in(owner)
+    post "/api/projects/#{project.id}/duplication"
+
+    copy = Project.find(response.parsed_body["id"])
+    expect(copy.requirements.map(&:body)).to eq([ "予約できる" ])
+  end
+
   it "押した人が進行役になる（副進行役が押したら副進行役）" do
     sub_leader = create(:project_participation, project: project, role: :sub_leader).user
     sign_in(sub_leader)
