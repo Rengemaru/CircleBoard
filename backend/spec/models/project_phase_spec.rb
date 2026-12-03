@@ -63,6 +63,14 @@ RSpec.describe Project, type: :model do
     end
   end
 
+  describe "#coarse_status（管理画面とサイネージが使う大まかな状態）" do
+    it "立ち上げ・計画・実行を in_progress にまとめる" do
+      statuses = %i[concept recruiting kickoff planning executing done].map { build(:project, phase: _1).coarse_status }
+
+      expect(statuses).to eq(%w[concept recruiting in_progress in_progress in_progress completed])
+    end
+  end
+
   describe "フォームの列の形" do
     let(:project) { build(:project) }
 
