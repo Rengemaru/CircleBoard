@@ -15,6 +15,8 @@ import { PageHeading } from "../components/ui/PageHeading";
 import { Panel } from "../components/ui/Panel";
 import { PostDescription } from "../components/PostDescription";
 import { ProjectPhasePanel } from "../components/ProjectPhasePanel";
+import { ProjectMembersPanel } from "../components/ProjectMembersPanel";
+import { OwnerTransferPanel } from "../components/OwnerTransferPanel";
 import { DetailActionBar } from "../components/DetailActionBar";
 import { ACTION_BAR_BUTTON, ACTION_BAR_CTA } from "../components/actionBarButton";
 import { apiFetch } from "../api/client";
@@ -27,7 +29,7 @@ import {
   rejectWithdrawal,
   requestWithdrawal,
 } from "../api/projects";
-import type { ProjectRole, ProjectSummary } from "../types/project";
+import type { ProjectSummary } from "../types/project";
 
 // プロジェクト詳細(wireframes/wireframe-member.html ⑤)。要ログイン。
 //
@@ -172,6 +174,13 @@ export function ProjectDetailPage() {
     onCancelRequest: () =>
       run(() => cancelWithdrawalRequest(Number(id)), "脱退の申請を取り下げました。"),
   });
+  // 運営の操作はどれも更新後の詳細を返すので、それで描き直して何をしたかを伝える
+  function onChanged(updated: ProjectSummary, message: string) {
+    setProject(updated);
+    setError(null);
+    setNotice(message);
+  }
+
   const edit = canManage ? (
     <LinkButton to={`/projects/${project.id}/edit`} variant="default" className={ACTION_BAR_BUTTON}>
       編集
@@ -225,37 +234,18 @@ export function ProjectDetailPage() {
         </DefinitionList>
       </Panel>
 
-      <ProjectPhasePanel
-        project={project}
-        canManage={canManage}
-        onChanged={(updated, message) => {
-          setProject(updated);
-          setError(null);
-          setNotice(message);
-        }}
-      />
+      <ProjectPhasePanel project={project} canManage={canManage} onChanged={onChanged} />
 
       <PostDescription source={project.description} />
 
-      <Panel
-        title={`メンバー ${project.participants_count}${
-          project.capacity !== null ? ` / ${project.capacity}` : ""
-        }名`}
-      >
-        {(project.participants ?? []).length === 0 ? (
-          <p className="text-[13px] text-gray-500">まだメンバーがいません。</p>
-        ) : (
-          <ul className="flex flex-wrap gap-2">
-            {(project.participants ?? []).map((p) => (
-              <li key={p.id}>
-                {/* 誰が主催かを一覧の中でも分かるようにする(ワイヤーフレーム⑤)。
-                    下の「主催」欄と照らし合わせずに済む */}
-                <UserCard user={p} note={ROLE_NOTE[p.role]} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
+      <ProjectMembersPanel
+        project={project}
+        canManage={canManage}
+        canAppointSubLeader={user.role === "admin" || project.current_user_role === "owner"}
+        onChanged={onChanged}
+      />
+
+      <OwnerTransferPanel project={project} onChanged={onChanged} />
 
       {project.owner !== undefined && project.owner !== null && (
         <Panel title="進行役">
@@ -359,13 +349,6 @@ export function ProjectDetailPage() {
     </MemberPage>
   );
 }
-
-// メンバー一覧で名前の横に出す役割。メンバーは何も付けない
-const ROLE_NOTE: Record<ProjectRole, string | undefined> = {
-  sub_leader: "（副進行役）",
-  core: "（コア）",
-  member: undefined,
-};
 
 // 定員が null のときは無制限(spec-v2.2.md §2.3)。
 // 満員を超えて参加できることは無いが、負の数は 0 に丸める

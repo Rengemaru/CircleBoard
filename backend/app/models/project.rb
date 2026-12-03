@@ -206,9 +206,10 @@ class Project < ApplicationRecord
   # dependent は指定しない。DB側の ON DELETE SET NULL に任せる
   has_many :project_participations, dependent: nil
   # 抜けた人を外したもの。数える・並べるのは常にこちらを使う
-  # (Event の active_event_participations と同じ形)
+  # (Event の active_event_participations と同じ形)。
+  # 参加した順に並べる。順序を決めないと、役割を変えたときに行の並びが入れ替わる
   has_many :active_project_participations,
-           -> { active },
+           -> { active.order(:id) },
            class_name: "ProjectParticipation",
            inverse_of: :project,
            dependent: nil
