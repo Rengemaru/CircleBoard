@@ -9,6 +9,7 @@ module Api
     before_action :require_login
     before_action :set_project, only: [ :show, :update, :destroy ]
     before_action :require_project_leader_or_admin, only: [ :update, :destroy ]
+    before_action :reject_github_task_location, only: [ :create, :update ]
 
     def index
       # includes はN+1対策。1件ずつ関連を引きに行かせない(AGENTS.md §3-3)
@@ -126,6 +127,14 @@ module Api
       render_error(:not_found, "プロジェクトが見つかりません")
     end
 
+    # GitHub 連携は段階6で作る。それまでは置き場所に GitHub を選べない
+    # (spec-v2.2.md §2.3。決定事項 §10、オーナー回答 2026-12-03)
+    def reject_github_task_location
+      return unless params.dig(:project, :task_location) == "github"
+
+      render_error(:unprocessable_entity, "GitHub との連携はまだ使えません。CircleBoard を選んでください")
+    end
+
     def require_project_leader_or_admin
       return if project_leader_or_admin?(@project)
 
@@ -142,7 +151,10 @@ module Api
 
     def project_params
       params.require(:project).permit(
-        :title, :description, :activity_schedule, :meeting_schedule, :capacity, :status
+        :title, :description, :activity_schedule, :meeting_schedule, :capacity, :status,
+        # フェーズのフォームの列(2026-12 追加。docs/api-spec.md §3)
+        :goal, :ends_on, :weekly_hours, :contact_method, :recruiting_roles,
+        :task_location, :retrospective, :deliverable_url
       )
     end
   end

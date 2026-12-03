@@ -22,6 +22,16 @@ class ProjectSerializer
       activity_schedule: @project.activity_schedule,
       meeting_schedule: @project.meeting_schedule,
       capacity: @project.capacity,
+      # フェーズのフォームの列(2026-12 追加。docs/api-spec.md §3)。未入力は null
+      goal: @project.goal,
+      ends_on: @project.ends_on&.iso8601,
+      weekly_hours: @project.weekly_hours,
+      contact_method: @project.contact_method,
+      recruiting_roles: @project.recruiting_roles,
+      task_location: @project.task_location,
+      retrospective: @project.retrospective,
+      deliverable_url: @project.deliverable_url,
+      completed_at: @project.completed_at&.iso8601,
       # 脱退した人は外す(2026-09-12 追加。仕様書 §2.6)
       participants_count: @project.active_project_participations.size,
       status: @project.status,
