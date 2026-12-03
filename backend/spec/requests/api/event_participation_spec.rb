@@ -33,6 +33,21 @@ RSpec.describe "イベントの参加表明・キャンセル", type: :request d
       expect(response).to have_http_status(:unprocessable_entity)
     end
 
+    # 同時に2回押されると、アプリ層の確認を2本とも通り抜ける。
+    # そのときは DB の部分ユニークインデックスが弾き、422 で返す
+    it "アプリ層の確認をすり抜けても、DB が二重参加を弾いて 422 を返す" do
+      create(:event_participation, event: event, user: member)
+      allow_any_instance_of(Api::EventParticipationsController)
+        .to receive(:already_joined?).and_return(false)
+      sign_in(member)
+
+      expect {
+        post "/api/events/#{event.id}/participation"
+      }.not_to change { event.event_participations.active.count }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+
     # 定員チェックはフロントのボタン非表示だけでなくAPI側でも必ず行う。
     # ボタンを隠すのは表示の話であり、認可でも制限でもない(instructions.md T2-6)
     # owner は参加者ではない。参加させると、プロジェクト側と揃わなくなる(Issue #307)

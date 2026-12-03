@@ -80,6 +80,16 @@ RSpec.describe "GET /api/signage", type: :request do
       expect(ids).not_to include(past.id, completed.id, trashed.id)
     end
 
+    it "タグを id と name で返す" do
+      tag = create(:tag, name: "LT")
+      event_starting_in(3).tags << tag
+
+      get_signage
+
+      expect(response.parsed_body["spotlight_events"].first["tags"])
+        .to eq([ { "id" => tag.id, "name" => "LT" } ])
+    end
+
     it "api-spec §5 のキーだけを返す" do
       event_starting_in(3)
 
@@ -148,6 +158,16 @@ RSpec.describe "GET /api/signage", type: :request do
       get_signage
 
       expect(response.parsed_body["projects"].map { _1["id"] }).not_to include(trashed.id)
+    end
+
+    it "タグを id と name で返す" do
+      tag = create(:tag, name: "Web")
+      create(:project).tags << tag
+
+      get_signage
+
+      expect(response.parsed_body["projects"].first["tags"])
+        .to eq([ { "id" => tag.id, "name" => "Web" } ])
     end
 
     it "api-spec §5 のキーだけを返す" do

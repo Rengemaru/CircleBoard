@@ -90,6 +90,16 @@ RSpec.describe "Api::Projects", type: :request do
       expect(project.reload.title).to eq("変更後")
     end
 
+    it "検証に通らない値は 422 を返し、内容が変わらない" do
+      sign_in(owner)
+
+      patch "/api/projects/#{project.id}", params: { project: { title: "" } }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body["error"]["code"]).to eq("unprocessable_entity")
+      expect(project.reload.title).not_to eq("")
+    end
+
     it "admin は他人の企画でも編集できる" do
       sign_in(admin)
 
