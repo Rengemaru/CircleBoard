@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_03_130000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_03_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -66,6 +66,19 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_03_130000) do
     t.index ["project_id"], name: "index_project_participations_on_project_id"
     t.index ["project_id"], name: "index_project_participations_single_sub_leader", unique: true, where: "((role = 2) AND (cancelled_at IS NULL))"
     t.index ["user_id"], name: "index_project_participations_on_user_id"
+  end
+
+  create_table "project_requirements", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.string "body", null: false
+    t.integer "priority", default: 0, null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "shelved_at"
+    t.bigint "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_project_requirements_on_created_by_id"
+    t.index ["project_id"], name: "index_project_requirements_on_project_id"
   end
 
   create_table "project_tags", force: :cascade do |t|
@@ -166,6 +179,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_03_130000) do
   add_foreign_key "events", "users", column: "owner_id", on_delete: :nullify
   add_foreign_key "project_participations", "projects", on_delete: :nullify
   add_foreign_key "project_participations", "users", on_delete: :nullify
+  add_foreign_key "project_requirements", "projects", on_delete: :cascade
+  add_foreign_key "project_requirements", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "project_tags", "projects", on_delete: :cascade
   add_foreign_key "project_tags", "tags", on_delete: :cascade
   add_foreign_key "projects", "users", column: "owner_id", on_delete: :nullify
