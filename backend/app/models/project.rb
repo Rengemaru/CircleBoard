@@ -68,6 +68,17 @@ class Project < ApplicationRecord
     self.recruitment_close_reason = reason
   end
 
+  # 要対応の「次にやること」に出す項目(spec-project-phases-Claude.md §6)。
+  #
+  # - 構想・立ち上げは、フォームを埋めれば進めるので、今のフェーズを出るのに足りないもの
+  # - 募集の「参加者が1人以上」は進行役が埋められるものではないので出さない
+  # - 通ってきたフェーズの必須が空なら、それも出す。今あるプロジェクトを移行すると
+  #   空欄が残るため(決定事項 §12.5。求めるのは次にフェーズを進めるとき)
+  def next_steps
+    current = phase_concept? || phase_kickoff? ? missing_to_advance : []
+    (missing_from_earlier_phases + current).uniq
+  end
+
   def sub_leader_participation
     active_project_participations.find(&:role_sub_leader?)
   end
@@ -184,6 +195,16 @@ class Project < ApplicationRecord
            dependent: nil
 
   private
+
+  # 構想(0)を出るときの必須は募集(1)以降、立ち上げ(2)を出るときの必須は計画(3)以降で、
+  # すでに満たしているはずのもの
+  def missing_from_earlier_phases
+    index = Project.phases.fetch(phase)
+    missing = []
+    missing += blank_attributes(:goal, :ends_on, :weekly_hours, :contact_method) if index >= 1
+    missing += missing_to_leave_kickoff if index >= 3
+    missing
+  end
 
   def blank_attributes(*names)
     names.select { public_send(_1).blank? }.map(&:to_s)

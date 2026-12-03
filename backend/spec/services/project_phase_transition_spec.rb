@@ -24,7 +24,8 @@ RSpec.describe ProjectPhaseTransition do
     end
 
     it "足りない項目があれば進まず、その名前を返す" do
-      project = create(:project, phase: :concept, goal: "部室の予約アプリ")
+      project = create(:project, phase: :concept, goal: "部室の予約アプリ",
+                                 ends_on: nil, weekly_hours: nil, contact_method: nil)
 
       result = transition(project, :recruiting)
 
