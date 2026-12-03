@@ -15,7 +15,7 @@ import { Panel } from "../components/ui/Panel";
 import { PostDescription } from "../components/PostDescription";
 import { DetailActionBar } from "../components/DetailActionBar";
 import { ACTION_BAR_BUTTON, ACTION_BAR_CTA } from "../components/actionBarButton";
-import { apiFetch } from "../api/client";
+import { apiFetch, apiUrl } from "../api/client";
 import { useCurrentUser } from "../hooks/useCurrentUser";
 import { useFlash } from "../lib/flash";
 import { formatCountdown } from "../lib/countdown";
@@ -185,6 +185,17 @@ export function EventDetailPage() {
           </p>
         )}
       </Panel>
+
+      {/* チラシは概要の上に出す。未ログインでも見える(docs/features/spec-event-flyer-Claude.md §5) */}
+      {event.flyer_url !== null && (
+        <Panel>
+          <img
+            src={apiUrl(event.flyer_url)}
+            alt={`${event.title}のチラシ`}
+            className="mx-auto max-h-[70vh] w-auto rounded"
+          />
+        </Panel>
+      )}
 
       <PostDescription source={event.description} />
 
