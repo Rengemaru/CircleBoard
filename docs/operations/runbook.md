@@ -272,6 +272,20 @@ dc up -d
 
 **マイグレーションを含む更新は、これだけでは戻りません。** DBのスキーマは前に進んだままなので、§4 の復元が要ります。CD が毎回バックアップを取っているので、直前の状態は `backups/` にあります。
 
+#### Ruby・Rails の版を上げた更新を戻すとき
+
+版を上げる PR（Epic #330）は**マイグレーションを足さない**作りにしているので、タグを戻すだけで戻ります。ただし次の2つは先に確かめてください。
+
+- **`db/migrate/` に新しいファイルが増えていないか。** `bin/rails app:update` が Active Storage や Solid 系のマイグレーションを足そうとすることがあります。取り込んでいたら、タグを戻しても DB は戻らないので §4 の復元が要ります
+- **`load_defaults` を上げた更新か。** Cookie やセッションの形が変わる設定を含むと、戻したあとに部員が一度ログインし直すことになります。DB には影響しません
+
+戻す前後で `schema_migrations` の件数を見ると、DB が前に進んでいないかを確かめられます。
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T db psql -U circleboard -d circleboard_production -c "SELECT count(*) FROM schema_migrations;"
+```
+
 ### 手で出したいとき
 
 CD が使えないときの逃げ道です。
