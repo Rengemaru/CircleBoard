@@ -5,9 +5,7 @@ module Api
 
     # POST /api/projects/:project_id/participation
     #
-    # MVPでは即時承認。status は approved 固定で、approved_at に現在時刻を入れる
-    # (docs/api-spec.md §3、docs/spec-v2.2.md §2.6)。
-    # 承認フローは 🟡 DBだけの状態で、UIとロジックは作らない。
+    # 即時に参加になる。承認制は作らない(spec-v2.2.md §2.6、決定事項 §12.5)。
     def create
       # **owner は参加表明できない。** 脱退の方は owner を弾いているので
       # (project_withdrawals_controller.rb)、参加だけ通ると
@@ -19,9 +17,7 @@ module Api
       return render_error(:unprocessable_entity, "すでに参加しています") if already_joined?
       return render_error(:unprocessable_entity, "定員に達しています") if @project.full?
 
-      @project.project_participations.create!(
-        user: current_user, status: :approved, approved_at: Time.current
-      )
+      @project.project_participations.create!(user: current_user)
       render json: project_json, status: :created
     rescue ActiveRecord::RecordNotUnique
       # UNIQUE(project_id, user_id) が最後の砦。同時に2回押されても二重にならない

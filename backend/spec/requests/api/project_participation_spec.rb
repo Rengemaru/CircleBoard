@@ -44,16 +44,16 @@ RSpec.describe "プロジェクトの参加申請と参加者一覧", type: :req
       expect(response).to have_http_status(:unauthorized)
     end
 
-    # MVPでは即時承認(docs/api-spec.md §3、spec-v2.2.md §2.6)
-    it "参加すると status: approved と approved_at が入る" do
+    # 承認を待たずに参加になり、役割はメンバーから始まる(spec-v2.2.md §2.6)
+    it "参加するとすぐにメンバーとして加わる" do
       sign_in(member)
 
       post "/api/projects/#{project.id}/participation"
 
       expect(response).to have_http_status(:created)
       participation = project.project_participations.last
-      expect(participation).to be_approved
-      expect(participation.approved_at).to be_present
+      expect(participation.user).to eq(member)
+      expect(participation).to be_role_member
     end
 
     # **脱退が owner を弾いているので、参加も弾く**(Issue #307)。
