@@ -67,4 +67,29 @@ RSpec.describe "/api/projects/:project_id/recruitment", type: :request do
       expect(response).to have_http_status(:unprocessable_entity)
     end
   end
+
+  describe "詳細に返る募集の状態" do
+    it "募集中かと、最後に閉じた時刻と理由を返す" do
+      project.update!(recruiting_since: 1.day.ago)
+      sign_in(owner)
+      delete "/api/projects/#{project.id}/recruitment"
+
+      get "/api/projects/#{project.id}"
+
+      body = response.parsed_body
+      expect(body["recruiting"]).to be(false)
+      expect(body["recruitment_closed"]["reason"]).to eq("manual")
+      expect(body["recruitment_closed"]["at"]).to be_present
+    end
+
+    it "一度も閉じていなければ recruitment_closed は null" do
+      project.update!(recruiting_since: 1.day.ago)
+      sign_in(owner)
+
+      get "/api/projects/#{project.id}"
+
+      expect(response.parsed_body["recruiting"]).to be(true)
+      expect(response.parsed_body["recruitment_closed"]).to be_nil
+    end
+  end
 end
