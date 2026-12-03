@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>案2 暗いカード（アイデア画面・Gemini 寄り）</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+/* 文字の決まり（部員のフィードバック 2026-12-02 を受けて直した。案6と同じ考え方）
+   - 書体はゴシック1つ。大きさは3段（L 50・M 42・S 34）。一言が長いときだけ L → M → S と落とす。太さは700と500だけ
+   - 大きい字ほど色を薄くする。一言（L）はカードの地と 6〜9:1、人数・タグ（S）は 12:1 以上。
+     大きい字は大きさだけで目立つので、濃さを落として小さい字にも目が届くようにする（明るい大きな字のチカチカも防ぐ）
+   - 右の列は上を空けて、そのすぐ下に「興味ありを押して」と QR を置く（何もないところに目が行き、そのそばが読まれる） */
+/* 地の色は混ぜる先の画面に合わせる：?theme=in（部室の中・案4・案8）／?theme=out（部室の外・案6） */
+#stage{position:fixed;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;background:var(--ground);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;font-feature-settings:"palt";font-weight:700}
+#burn{position:absolute;inset:0;transition:transform 1.5s,filter 1.5s}
+.qr-img{display:block;image-rendering:pixelated}
+.fade{animation:fade .5s ease-out both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+/* 上の帯（案4と同じ y36・高さ72。部室の外では案6と同じく薄い下線を引く） */
+#head{position:absolute;left:64px;right:64px;top:36px;height:72px;display:flex;align-items:center;gap:28px;white-space:nowrap;box-sizing:border-box}
+.out #head{border-bottom:2px solid var(--line)}
+#head .ttl{font-size:42px;color:var(--ink-m)}
+#head .sub{font-size:34px;font-weight:500;color:var(--muted)}
+#head .right{margin-left:auto;display:flex;align-items:center;gap:28px}
+#head .basis{font-size:34px;font-weight:500;color:var(--muted)}
+#left{font-size:34px;color:var(--warn);visibility:hidden}
+#left.on{visibility:visible}
+/* 左：アイデアのカード3段。左端の紫の帯がアイデアの印（案4の状態の色とは重ならない） */
+#ideas{position:absolute;left:64px;top:140px;width:1280px;height:892px;display:flex;flex-direction:column;justify-content:center;gap:20px}
+.idea{position:relative;height:284px;flex:none;box-sizing:border-box;padding:20px 36px 18px 50px;border-radius:24px;background:var(--card);color:var(--card-ink);box-shadow:var(--card-edge);display:flex;flex-direction:column;overflow:hidden}
+.idea:before{content:"";position:absolute;left:0;top:0;bottom:0;width:14px;background:var(--band)}
+.idea p{margin:0;color:var(--card-ink-l);letter-spacing:-.01em;word-break:auto-phrase;line-break:strict;overflow-wrap:anywhere}
+.idea p.c1{font-size:50px;line-height:62px}
+.idea p.c2{font-size:42px;line-height:54px}
+.idea p.c3{font-size:34px;line-height:44px}
+.idea .meta{margin-top:auto;display:flex;align-items:center;gap:22px;font-size:34px;line-height:46px;white-space:nowrap}
+.idea .meta .tag{font-weight:500}
+.idea .meta .tag:before{content:"#"}
+.idea .meta .pj{padding:0 16px;border-radius:999px;background:var(--band);color:var(--band-ink)}
+.idea .meta .count{margin-left:auto}
+.idea .meta .count.word{font-weight:500}
+/* 右：案内と QR の列 */
+#side{position:absolute;left:1392px;top:140px;width:464px;height:892px;display:flex;flex-direction:column}
+#side .qrw{align-self:center}
+#side .qrw .qr-img{width:296px;height:296px}
+#side .cta{font-size:42px;line-height:56px;color:var(--ink-m)}
+#side .cap{text-align:center;font-size:34px}
+#side .rule{font-size:34px;line-height:46px;font-weight:500;color:var(--muted)}
+/* アイデアが0件のとき：本番はこの画面を挟まない。試作では、そう分かるように出す */
+#skip{position:absolute;inset:0;display:none;place-items:center;text-align:center;font-size:42px;background:var(--ground)}
+#skip.on{display:grid}
+#skip small{display:block;margin-top:16px;font-size:34px;font-weight:500;color:var(--muted)}
+</style></head><body>
+<div id="stage"><div id="burn">
+  <div id="head"></div>
+  <div id="ideas"></div>
+  <div id="side"></div>
+  <div id="skip"><div>上位に入るアイデアが0件なので、本番ではこの画面を挟みません<small>（試作だけの表示。?case=normal に戻すと出ます）</small></div></div>
+</div></div>
+<script>
+// ===== アイデア画面の共通部分（2案で同じ。1ファイルで完結させるため、各HTMLに埋め込む） =====
+// 3者（Claude・Codex・Gemini）の議論で一致したこと：
+//   左に横長のカード3段、右に案内と QR の列。紫の左帯がアイデアの印（案4の状態の色は使わない）。
+//   1回に3件・20秒（1〜2件なら15秒）。入場は0.5秒のフェードだけで、あとは静止。最後の5秒に「次の画面まで◯秒」。
+//   上位6件を持ち、挟むたびに「1〜3件目」「4〜6件目」を交互に出す。順位の数字は出さない。
+//   人数は34px（S）で主役にしない。3人以上は「興味あり ◯人」、2人以下は投稿7日以内なら「新しいアイデア」、それ以降は「興味あり受付中」。
+//   QR は一覧（直近30日の人気順）への1つだけ、296px（1モジュール8px）。地の色は混ぜる先の画面に合わせる。
+//
+// サンプルのアイデア。「今日」は 2026-12-01（火）正午。
+// サイネージ API に足す想定のキー：
+//   text            … 一言（80字まで）
+//   tags            … タグ（既存のタグから選ぶ）。カードには最大2個
+//   interest_total  … 「興味あり」の数（一覧に出す数と同じ。連打対策で外したものは除く）
+//   interest_30d    … 直近30日の「興味あり」（並べるため。本番は API が並べて返すので、画面には要らない）
+//   created_at      … 投稿日時（「新しいアイデア」の判定、案2の「24時間たってから出す」）
+//   project_open_at … このアイデアから生まれたプロジェクトが募集に進んだ日時（「部員がプロジェクトにしました」。14日で選外）
+//   signage_ok      … 管理者がテレビに出してよいと確かめたか（案1の「掲出前の確認」だけで使う）
+//   status          … active / archived / hidden（保管中・非表示は出さない。本番は API で落とす）
+// 投稿者（匿名かどうかも含めて）は持たせない。サイネージには個人名を出さない決まりなので、API から返さない。
+const IDEAS = [
+  { id: 1, text: "学食の混み具合が、教室にいながら分かるアプリがほしい", tags: ["Web", "モバイル"],
+    interest_total: 23, interest_30d: 14, created_at: "2026-11-02T12:30:00+09:00", project_open_at: null, signage_ok: true, status: "active" },
+  { id: 2, text: "講義ノートや過去問の解き方を、学部をこえて教え合える場所がほしい。答えを配るのではなく、解き方を話せるところ", tags: ["Web"],
+    interest_total: 17, interest_30d: 11, created_at: "2026-11-10T21:00:00+09:00", project_open_at: null, signage_ok: true, status: "active" },
+  // 80字ちょうど（一言の上限）。どの大きさで収まるかを見るため
+  { id: 3, text: "雨の日に傘を貸し借りできる仕組みを作りたい。返し忘れを防ぐために、借りた人へ知らせが届くようにして、置き場所は図書館と学食と各学部の入口、それに体育館にしたい。", tags: ["IoT", "Web", "モバイル"],
+    interest_total: 9, interest_30d: 8, created_at: "2026-11-18T10:00:00+09:00", project_open_at: null, signage_ok: true, status: "active" },
+  { id: 4, text: "部室の前に置いて、通りがかった人が一言残せる小さな掲示板の端末", tags: ["IoT", "Raspberry Pi"],
+    interest_total: 7, interest_30d: 6, created_at: "2026-11-05T17:00:00+09:00", project_open_at: "2026-11-24T18:00:00+09:00", signage_ok: true, status: "active" },
+  // 2人以下で投稿8日目以降 →「興味あり受付中」
+  { id: 5, text: "キャンパスの自販機の場所と、売っている飲み物の地図。夏にどこへ行けば冷たい水があるか知りたい", tags: ["Web"],
+    interest_total: 2, interest_30d: 2, created_at: "2026-11-15T13:00:00+09:00", project_open_at: null, signage_ok: true, status: "active" },
+  // 2人以下で投稿7日以内 →「新しいアイデア」
+  { id: 6, text: "学園祭で、サークル対抗のゲームジャムをやりたい", tags: ["ゲーム", "Unity"],
+    interest_total: 2, interest_30d: 2, created_at: "2026-11-28T19:00:00+09:00", project_open_at: null, signage_ok: true, status: "active" },
+  // 7位なので出ない（上位6件まで）
+  { id: 7, text: "留学生と日本人学生が、おたがいの言葉を教え合う相手を見つけられる仕組み", tags: ["Web", "モバイル"],
+    interest_total: 1, interest_30d: 1, created_at: "2026-11-30T08:00:00+09:00", project_open_at: null, signage_ok: true, status: "active" },
+  // 今朝の投稿。案1は管理者が未確認、案2は投稿から24時間たっていないので、どちらでも出ない
+  { id: 8, text: "研究室の空き机と、そこで使える機材を一覧にしたい", tags: ["Web"],
+    interest_total: 3, interest_30d: 3, created_at: "2026-12-01T09:00:00+09:00", project_open_at: null, signage_ok: false, status: "active" },
+  // 出ないもの：保管中（最後の反応から90日）と、管理者が非表示にしたもの
+  { id: 9, text: "時間割をそのまま共有できるカレンダー", tags: ["Web"],
+    interest_total: 31, interest_30d: 0, created_at: "2026-06-01T12:00:00+09:00", project_open_at: null, signage_ok: true, status: "archived" },
+  { id: 10, text: "（管理者が非表示にしたアイデア）", tags: [],
+    interest_total: 12, interest_30d: 12, created_at: "2026-11-25T12:00:00+09:00", project_open_at: null, signage_ok: true, status: "hidden" },
+];
+// 一覧ページへの QR。本番は「一覧（直近30日の人気順）」の URL を符号化し、どのサイネージから来たかの印を付ける。
+// 試作は案4の1件目の QR 画像（example.com/projects/1）をそのまま使っている（ダミー。案8と同じやり方）
+const LIST_QR = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAABzklEQVR4nO1ay27EMAj0oP7/L1MxgL2J0jSXxkgFZfOwOFjjAQ9moeOByROn0V5pjURaI5HWSPwFEl92g7/rgP3s4R8x2tif8BpM+phPgrZGG68zXiOwgkKdZgQsEezYPuP1aeSXMyytc+E1XgpyavIqrfE64aW8Mw4JmBrJFmiN1xEvxJcBZRxz2HK08Vp2SFODgWiC4lQlNb8OSMAuGK8oIxiL9nn0+tX+jxeoUCNrRSSapMigrD37N72QEhUG1pRhHCdUWnn2slHfI8uhLIpsg0Tt2cvrXojMDn+kridQCV7d2cs+L7Vcb8VQYMhXHdwB6s/+5XgckdidVam/VgKrOnvZ5AULRBcTCiYywmUca35d6C/l3eRX0MqxmwVR7dXeoCc0lZeHYxwaUoJ1PF7wC0Yvxh9FhRMrFGvh1ZY9XjovlxNWC02sNs6r6v6IKBupu3hGkZtjyLOqs5fXvfB5EoGsIsfUFa0nbvpDSoSCZVEQtZ74uT+EeQKWO2UQsGp0yN7+kOaB9NL6za8bVJGhqVlvRzKrutqytz+k80Ci+0NP+kPD83ukL55Odzze9IcQvcf4rTZk1eiQ173Q/5crvkLSXmGNRFojMcK+AYTTtGQ0Rkm+AAAAAElFTkSuQmCC";
+
+const PARAMS = new URLSearchParams(location.search);
+// 見比べ用：
+//   ?theme=in（部室の中・暗い地。既定）／?theme=out（部室の外・紙の地）
+//   ?stage=1（既定）／?stage=2（ログインなしの匿名投稿を開いた後の言葉）
+//   ?case=normal（既定）／?case=few（上位に入るのが2件だけ）／?case=zero（0件。本番は挟まない）
+//   ?speed=5 で5倍速。?embed=1 は見比べページの中で使う（自分では次へ進まず、"show" の合図で次の組を出す）
+const THEME = PARAMS.get("theme") === "out" ? "out" : "in";
+const STAGE = PARAMS.get("stage") === "2" ? 2 : 1;
+const CASE = PARAMS.get("case") || "normal";
+const SPEED = Math.max(1, Number(PARAMS.get("speed")) || 1);
+const EMBED = PARAMS.get("embed") === "1";
+const DAY = 86400000;
+const EPOCH = Date.parse("2026-12-01T12:00:00+09:00"), OPENED = Date.now();
+const demoNow = () => EPOCH + (Date.now() - OPENED);
+
+const PER_GROUP = 3, KEEP = 6;
+const NEW_DAYS = 7, SHOW_COUNT_FROM = 3, PROJECT_DAYS = 14;
+
+// 出すもの：現役（保管・非表示でない）で、案ごとの掲出条件（VARIANT.eligible）を満たすもの。
+// プロジェクトになったものは、募集に進んでから14日で選外（Gemini の提案。起点は Codex の提案で「募集開始」）。
+// 並び：直近30日の「興味あり」が多い順、同じなら新しい順（Codex）。上位6件を3件ずつの組にする
+function loadIdeas() {
+  const now = demoNow();
+  let pool = IDEAS.filter(i => i.status === "active" && VARIANT.eligible(i, now)
+    && !(i.project_open_at && now - Date.parse(i.project_open_at) >= PROJECT_DAYS * DAY));
+  if (CASE === "few") pool = pool.filter(i => i.id === 5 || i.id === 6);
+  if (CASE === "zero") pool = [];
+  const top = pool.sort((a, b) => b.interest_30d - a.interest_30d || Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, KEEP);
+  const groups = [];
+  for (let i = 0; i < top.length; i += PER_GROUP) groups.push(top.slice(i, i + PER_GROUP));
+  return groups;
+}
+
+// 人数の言葉。少人数を数字で大きく見せない（3者の合意。一覧では0人も含めて実数を出す）
+function countOf(i) {
+  if (i.interest_total >= SHOW_COUNT_FROM) return { text: `興味あり ${i.interest_total}人`, word: false };
+  if (demoNow() - Date.parse(i.created_at) < NEW_DAYS * DAY) return { text: "新しいアイデア", word: true };
+  return { text: "興味あり受付中", word: true };
+}
+
+function ideaCard(i) {
+  const c = countOf(i);
+  // プロジェクトになったものは、タグの代わりに「部員がプロジェクトにしました」（決定済みの文言）。幅が足りないので両方は載せない（Gemini）
+  const left = i.project_open_at ? `<span class="pj">部員がプロジェクトにしました</span>`
+    : i.tags.slice(0, 2).map(t => `<span class="tag">${t}</span>`).join("");
+  return `<div class="idea fade"><p class="c1">${i.text.replace(/\s+/g, " ")}</p>
+    <div class="meta">${left}<span class="count ${c.word ? "word" : ""}">${c.text}</span></div></div>`;
+}
+
+const qrImg = px => `<img class="qr-img" src="${LIST_QR}" width="${px}" height="${px}" alt="アイデアの一覧を開くQR">`;
+
+function fitStage() {
+  const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+  document.getElementById("stage").style.transform = `translate(-50%, -50%) scale(${k})`;
+}
+addEventListener("resize", fitStage);
+
+// ---- 題名の大きさ（案4と同じやり方） ----
+// 実際に組んでみて、行数が上限を超えるか、最後の行が2字以下なら、次の大きさに落とす
+function fitTitle(el, steps) {
+  const scale = el.getBoundingClientRect().width / el.offsetWidth || 1;
+  for (const [cls, maxLines] of steps) {
+    el.className = cls;
+    const size = parseFloat(getComputedStyle(el).fontSize);
+    const range = document.createRange(); range.selectNodeContents(el);
+    const lines = [];
+    for (const r of range.getClientRects()) {
+      const last = lines[lines.length - 1];
+      if (last && Math.abs(last.top - r.top) < 2) last.width += r.width;
+      else lines.push({ top: r.top, width: r.width });
+    }
+    if (!lines.length) return el.className;  // まだ組まれていない。後で測り直す
+    const orphan = lines.length > 1 && lines[lines.length - 1].width / scale < size * 2.5;
+    if (lines.length <= maxLines && !orphan) return cls;
+  }
+  return steps[steps.length - 1][0];
+}
+
+// 一言は 50px・2行 → 42px・3行 → 34px・4行 と落とす（80字でも全文を出す。3者の合意）。
+// 組み終わる前（フォントの読み込み中、裏のタブなど）に測ると行が数えられないので、フォントが揃った後と次の描画でも測り直す
+const FIT_STEPS = [["c1", 2], ["c2", 3], ["c3", 4]];
+function fitIdeas() {
+  const run = () => document.querySelectorAll("#ideas p").forEach(p => fitTitle(p, FIT_STEPS));
+  run(); requestAnimationFrame(run);
+  if (document.fonts) document.fonts.ready.then(run);
+}
+addEventListener("resize", () => fitIdeas());
+
+// ---- 表示と切り替え ----
+let firstShow = EMBED;
+const engine = { groups: [], index: -1, shown: 0, endsAt: 0, total: 0, held: false, heldLeft: 0 };
+const secondsOf = g => (g.length >= PER_GROUP ? 20 : 15);
+function show(index) {
+  const e = engine, g = e.groups[index] || [];
+  e.index = index;
+  e.total = secondsOf(g) * 1000 / SPEED;
+  e.endsAt = Date.now() + e.total;
+  // 焼き付き対策：出すたびに画面全体を数px ずらす（既存の3画面と同じ）
+  const shift = [[0, 0], [5, 0], [5, 5], [0, 5]][e.shown++ % 4];
+  document.getElementById("burn").style.transform = `translate(${shift[0]}px, ${shift[1]}px)`;
+  document.getElementById("skip").classList.toggle("on", !e.groups.length);
+  const box = document.getElementById("ideas");
+  box.innerHTML = g.map(ideaCard).join("");
+  fitIdeas();
+  document.getElementById("head").innerHTML = VARIANT.head();
+  document.getElementById("side").innerHTML = VARIANT.side();
+  tick();
+}
+function advance(step) {
+  const e = engine, n = e.groups.length || 1;
+  // 組の並びは、出すたびに読み直す（本番では挟むたびに API の最新の上位を使う）
+  const fresh = loadIdeas();
+  if (JSON.stringify(fresh.flat().map(i => i.id)) !== JSON.stringify(e.groups.flat().map(i => i.id))) { e.groups = fresh; e.index = -1; }
+  show(((e.index + step) % n + n) % n);
+}
+function tick() {
+  const e = engine;
+  const left = e.held ? e.heldLeft : e.endsAt - Date.now();
+  if (!e.held && left <= 0) {
+    if (!EMBED) { advance(1); return; }
+  }
+  const secs = Math.max(0, Math.ceil(left / 1000 * SPEED)), el = document.getElementById("left");
+  if (el) { el.textContent = e.held ? "一時停止中" : `次の画面まで ${secs}秒`; el.classList.toggle("on", e.held || (secs <= 5 && secs > 0)); }
+}
+function togglePause() {
+  const e = engine;
+  if (e.held) { e.endsAt = Date.now() + e.heldLeft; e.held = false; }
+  else { e.heldLeft = Math.max(0, e.endsAt - Date.now()); e.held = true; }
+  tick();
+}
+function boot() {
+  document.getElementById("stage").classList.add(THEME);
+  for (const [k, v] of Object.entries(VARIANT.colors[THEME])) document.getElementById("stage").style.setProperty(k, v);
+  fitStage();
+  engine.groups = loadIdeas();
+  show(0);
+  setInterval(tick, 200);
+  addEventListener("keydown", ev => {
+    if (ev.key === "ArrowRight") advance(1);
+    if (ev.key === "ArrowLeft") advance(-1);
+    if (ev.code === "Space") { ev.preventDefault(); togglePause(); }
+  });
+  addEventListener("message", ev => {
+    // 見比べページから挟まれるたびに "show" が来る。最初の1回は1組目を出し直す（読み込んだときに出した分は誰も見ていない）
+    if (ev.data === "show") { if (firstShow) { firstShow = false; engine.shown = 0; show(0); } else advance(1); }
+    if (ev.data === "next") advance(1);
+    if (ev.data === "prev") advance(-1);
+    if (ev.data === "pause") togglePause();
+  });
+}
+addEventListener("DOMContentLoaded", boot);
+</script>
+<script>
+// 案2：暗いカード（Gemini の最終案寄り）
+// 部室の中のカードは暗いスレートの面に明るい字。案4・案8の明るい色の面から切り替わった瞬間に、
+// 面の明暗だけで「別の種類の画面（アイデア）だ」と分かる。部室で眩しくない（Gemini）。
+// 右の列は案6の墨の吹き出しで呼びかける。
+// テレビに出すのは、投稿から24時間たったものだけ（Claude の案、Gemini が賛成。その間に管理者や通報で気づける）
+const VARIANT = {
+  colors: {
+    in: { "--ground": "#121417", "--ink": "#f4f1ea", "--ink-m": "#d9d6cf", "--muted": "#8e939a", "--warn": "#ffd54a", "--line": "#2a2e35",
+      "--card": "#1e2229", "--card-ink": "#f4f1ea", "--card-ink-l": "#b3b0a8", "--card-edge": "none", "--band": "#b79cff", "--band-ink": "#15171a",
+      "--bubble": "#262a32", "--bubble-ink": "#d9d6cf" },
+    out: { "--ground": "#f2edda", "--ink": "#252820", "--ink-m": "#3d4037", "--muted": "#5f6157", "--warn": "#a8471f", "--line": "#d9d2ba",
+      "--card": "#fffdf7", "--card-ink": "#252820", "--card-ink-l": "#5d5f55", "--card-edge": "inset 0 0 0 2px #d9d2ba", "--band": "#6b4ce6", "--band-ink": "#fff",
+      "--bubble": "#e9e2ca", "--bubble-ink": "#3d4037" },
+  },
+  eligible: (i, now) => now - Date.parse(i.created_at) >= DAY,
+  head: () => `<span class="ttl">みんなのアイデア箱</span><span class="sub">学内の「あったらいいな」</span>
+    <div class="right"><span id="left"></span><span class="basis">直近30日の注目</span></div>`,
+  // 吹き出しは案6と同じく、地より少しだけ違う面で作る（黒い面・明朝は使わない）
+  side: () => `
+    <div class="cta" style="margin-top:auto;position:relative;box-sizing:border-box;width:100%;padding:22px 30px 26px;border-radius:40px 40px 40px 0;background:var(--bubble);color:var(--bubble-ink)">
+      ${STAGE === 1 ? "あったらいいな、に<br>「興味あり」を。" : "「あったらいいな」<br>募集中！"}
+      <span style="position:absolute;left:0;bottom:-30px;border:15px solid transparent;border-left-color:var(--bubble);border-top-color:var(--bubble)"></span></div>
+    <div class="rule" style="margin-top:48px">${STAGE === 1 ? "学内の誰でも読めます<br>ログイン不要で押せます" : "学内の誰でもOK<br>ログイン不要で投稿・興味あり"}</div>
+    <div class="qrw" style="margin-top:24px">${qrImg(296)}</div>
+    <div class="cap" style="margin-top:14px">${STAGE === 1 ? "一覧を見る・押す" : "一覧を見る・投稿する"}</div>
+    <div class="rule" style="margin-top:28px;text-align:center">${STAGE === 1 ? "※投稿は、今は部員から" : ""}</div>`,
+};
+</script></body></html>
