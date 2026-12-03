@@ -14,6 +14,7 @@ import { Note } from "../components/ui/Note";
 import { PageHeading } from "../components/ui/PageHeading";
 import { Panel } from "../components/ui/Panel";
 import { PostDescription } from "../components/PostDescription";
+import { ProjectPhasePanel } from "../components/ProjectPhasePanel";
 import { DetailActionBar } from "../components/DetailActionBar";
 import { ACTION_BAR_BUTTON, ACTION_BAR_CTA } from "../components/actionBarButton";
 import { apiFetch } from "../api/client";
@@ -26,7 +27,7 @@ import {
   rejectWithdrawal,
   requestWithdrawal,
 } from "../api/projects";
-import type { ProjectSummary } from "../types/project";
+import type { ProjectRole, ProjectSummary } from "../types/project";
 
 // プロジェクト詳細(wireframes/wireframe-member.html ⑤)。要ログイン。
 //
@@ -150,9 +151,12 @@ export function ProjectDetailPage() {
   }
 
   const full = project.capacity !== null && project.participants_count >= project.capacity;
-  // owner 本人か管理者だけが編集できる(docs/api-spec.md §3)
-  const canEdit =
-    user !== null && (user.role === "admin" || (project.owner?.id ?? null) === user.id);
+  // 進行役・副進行役・管理者が運営できる(spec-v2.2.md §4.1)。
+  // ボタンを出すかどうかの表示の話で、権限はサーバーが見る
+  const canManage =
+    user.role === "admin" ||
+    project.current_user_role === "owner" ||
+    project.current_user_role === "sub_leader";
 
   // 主催者は参加表明できない(Issue #307)。サーバーが422で弾く
   const isOwner = project.owner?.id === user.id;
@@ -168,7 +172,7 @@ export function ProjectDetailPage() {
     onCancelRequest: () =>
       run(() => cancelWithdrawalRequest(Number(id)), "脱退の申請を取り下げました。"),
   });
-  const edit = canEdit ? (
+  const edit = canManage ? (
     <LinkButton to={`/projects/${project.id}/edit`} variant="default" className={ACTION_BAR_BUTTON}>
       編集
     </LinkButton>
@@ -221,6 +225,16 @@ export function ProjectDetailPage() {
         </DefinitionList>
       </Panel>
 
+      <ProjectPhasePanel
+        project={project}
+        canManage={canManage}
+        onChanged={(updated, message) => {
+          setProject(updated);
+          setError(null);
+          setNotice(message);
+        }}
+      />
+
       <PostDescription source={project.description} />
 
       <Panel
@@ -236,7 +250,7 @@ export function ProjectDetailPage() {
               <li key={p.id}>
                 {/* 誰が主催かを一覧の中でも分かるようにする(ワイヤーフレーム⑤)。
                     下の「主催」欄と照らし合わせずに済む */}
-                <UserCard user={p} note={p.id === project.owner?.id ? "（主催）" : undefined} />
+                <UserCard user={p} note={ROLE_NOTE[p.role]} />
               </li>
             ))}
           </ul>
@@ -244,7 +258,7 @@ export function ProjectDetailPage() {
       </Panel>
 
       {project.owner !== undefined && project.owner !== null && (
-        <Panel title="主催">
+        <Panel title="進行役">
           <UserCard user={project.owner} />
         </Panel>
       )}
@@ -346,6 +360,13 @@ export function ProjectDetailPage() {
   );
 }
 
+// メンバー一覧で名前の横に出す役割。メンバーは何も付けない
+const ROLE_NOTE: Record<ProjectRole, string | undefined> = {
+  sub_leader: "（副進行役）",
+  core: "（コア）",
+  member: undefined,
+};
+
 // 定員が null のときは無制限(spec-v2.2.md §2.3)。
 // 満員を超えて参加できることは無いが、負の数は 0 に丸める
 function formatRemaining(project: ProjectSummary): string {
@@ -369,10 +390,16 @@ function ParticipationNote({
   full: boolean;
 }) {
   if (isOwner) {
-    return <Note>あなたが主催しています。主催者はこのプロジェクトを抜けられません。</Note>;
+    return (
+      <Note>
+        あなたが進行役です。抜けるときは、副進行役に引き継いでから脱退を申請してください。
+      </Note>
+    );
   }
 
   if (project.current_user_joined !== true) {
+    // 参加は募集中(追加募集を含む)だけ(spec-project-phases-Claude.md §2)
+    if (!project.recruiting) return <Note>いまはメンバーを募集していません。</Note>;
     return full ? <Note tone="warning">定員に達しています。</Note> : null;
   }
 
@@ -441,6 +468,9 @@ function participationAction({
       </Button>
     );
   }
+
+  // 募集していなければ参加の導線を出さない。理由は本文の ParticipationNote に出す
+  if (!project.recruiting) return null;
 
   if (full) {
     return (
