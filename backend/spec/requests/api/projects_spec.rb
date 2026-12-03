@@ -58,14 +58,25 @@ RSpec.describe "Api::Projects", type: :request do
       expect(Project.find(response.parsed_body["id"]).owner_id).to eq(owner.id)
     end
 
-    it "status を3値のいずれかで設定できる" do
+    # 2026-12 から、作成は必ず構想(下書き)になる(docs/api-spec.md §3)。
+    # フェーズは PUT /phase で動かすので、status を送っても無視する
+    it "構想で作り、status を送っても無視する" do
       sign_in(owner)
 
       post "/api/projects",
            params: { project: { title: "進行中の企画", description: "d", status: "in_progress" } },
            as: :json
 
-      expect(response.parsed_body["status"]).to eq("in_progress")
+      expect(response.parsed_body["phase"]).to eq("concept")
+    end
+
+    it "必須はタイトルだけで、説明は空でよい" do
+      sign_in(owner)
+
+      post "/api/projects", params: { project: { title: "題名だけ" } }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(response.parsed_body["description"]).to eq("")
     end
 
     it "必須項目が欠けていると 422 を返す" do
