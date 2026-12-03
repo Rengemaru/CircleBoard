@@ -134,6 +134,10 @@ class Event < ApplicationRecord
   MAX_EXTERNAL_URL_LENGTH = 2000
 
   validates :title, presence: true, length: { maximum: MAX_TITLE_LENGTH }
+  # サイネージでの一言(任意)。横型の呼びかけが2行に収まる長さ
+  # (docs/features/spec-event-flyer-Claude.md §2)
+  MAX_SIGNAGE_MESSAGE_LENGTH = 40
+  validates :signage_message, length: { maximum: MAX_SIGNAGE_MESSAGE_LENGTH }
   validates :description, presence: true, length: { maximum: MAX_DESCRIPTION_LENGTH }
   validates :location, presence: true, length: { maximum: MAX_LOCATION_LENGTH }
   validates :starts_at, presence: true
@@ -187,6 +191,9 @@ class Event < ApplicationRecord
               less_than_or_equal_to: MAX_CAPACITY
             },
             allow_nil: true
+
+  # チラシの画像(1枚まで)。消すのは DB の ON DELETE CASCADE に任せる
+  has_one :flyer, class_name: "EventFlyer", dependent: nil
 
   has_many :event_tags, dependent: :destroy
   has_many :tags, through: :event_tags
