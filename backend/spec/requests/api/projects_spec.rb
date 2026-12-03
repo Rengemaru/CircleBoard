@@ -100,6 +100,15 @@ RSpec.describe "Api::Projects", type: :request do
       expect(project.reload.title).not_to eq("")
     end
 
+    it "副進行役も編集できる（spec-v2.2.md §4.1）" do
+      sub_leader = create(:project_participation, project: project, role: :sub_leader).user
+      sign_in(sub_leader)
+
+      patch "/api/projects/#{project.id}", params: { project: { title: "副進行役が修正" } }, as: :json
+
+      expect(response).to have_http_status(:ok)
+    end
+
     it "admin は他人の企画でも編集できる" do
       sign_in(admin)
 
