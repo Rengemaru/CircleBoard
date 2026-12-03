@@ -3,6 +3,7 @@ import { Cluster, Text, TextLink } from "smarthr-ui";
 import { Badge } from "./ui/Badge";
 import { Chip } from "./ui/Chip";
 import { formatCountdown } from "../lib/countdown";
+import { PROJECT_PHASE } from "../lib/projectPhase";
 import type { EventSummary } from "../types/event";
 import type { ProjectSummary } from "../types/project";
 
@@ -22,12 +23,6 @@ type Props = {
   // 0件のときの文言。「自分の企画」と「参加中の企画」で言うことが違う
   emptyMessage: string;
 };
-
-const PROJECT_STATUS = {
-  recruiting: { tone: "recruiting", label: "募集中" },
-  in_progress: { tone: "inprogress", label: "進行中" },
-  completed: { tone: "completed", label: "終了" },
-} as const;
 
 export function MyPostList({ events, projects, emptyMessage }: Props) {
   if (events.length === 0 && projects.length === 0) {
@@ -61,8 +56,8 @@ export function MyPostList({ events, projects, emptyMessage }: Props) {
           kind="プロジェクト"
           title={project.title}
           right={
-            <Badge tone={PROJECT_STATUS[project.status].tone}>
-              {PROJECT_STATUS[project.status].label}
+            <Badge tone={PROJECT_PHASE[project.phase].tone}>
+              {PROJECT_PHASE[project.phase].label}
             </Badge>
           }
         />
