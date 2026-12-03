@@ -26,9 +26,11 @@ module Api
           member_count: User.count,
           # 年度の切り替わりを跨ぐ判断なのでモデルに持たせている(User#graduated?)
           graduate_count: User.select(:graduation_year).count(&:graduated?),
-          # 「進行中」= 終わっていないもの。募集中もこれから活動するので含める
-          active_project_count: Project.active.where.not(status: :completed).count,
-          recruiting_project_count: Project.active.recruiting.count,
+          # 「進行中」= 募集〜実行。募集中もこれから活動するので含める。
+          # 構想は下書きで、まだ活動していないので数えない
+          active_project_count: Project.active.where(phase: %i[recruiting kickoff planning executing]).count,
+          # 追加募集(立ち上げ以降の募集)も含めて、いま参加できるもの
+          recruiting_project_count: Project.active.recruitment_open.count,
           events_this_month_count: Event.active.where(starts_at: this_month).count,
           suspended_count: User.suspended.count,
           next_event: next_event
@@ -70,7 +72,8 @@ module Api
           id: record.id,
           kind: kind,
           title: record.title,
-          status: record.status,
+          # プロジェクトはフェーズを大まかにまとめた状態(Project#coarse_status)
+          status: kind == "project" ? record.coarse_status : record.status,
           # owner は退会で nil になりうる(ON DELETE SET NULL)。
           # 名前だけを返す。管理画面でも本人の連絡先までは要らない
           owner_name: record.owner&.name,
