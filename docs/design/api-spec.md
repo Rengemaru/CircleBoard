@@ -594,6 +594,18 @@ React と Rails を触っています。",
 - `user` は退会で `null` になりうる（`ON DELETE SET NULL`）
 - `type` は将来ここに種類が増えたときの分岐点。いまは脱退申請だけ
 
+**2026-12 に足す種類**（段階1。条件は `docs/features/spec-project-phases-Claude.md` §6）
+
+| `type` | 宛先 | `type` 以外のキー |
+|---|---|---|
+| `project_next_step` | 進行役 | `project`、`phase`、`missing` |
+| `project_recruitment_check` | 進行役 | `project`、`recruiting_since` |
+| `project_end_date_passed` | 進行役 | `project`、`ends_on` |
+| `project_owner_transfer` | 副進行役 | `project`、`requested_at`、`owner`（`{ id, name }`） |
+
+- この4種類は**宛先の本人にだけ**返す。管理者に全件を返すのは脱退申請だけ
+- 脱退申請の宛先に副進行役を足す（承認・却下できるようになったため）
+
 ---
 
 ## 6. 管理者 🛡admin のみ
