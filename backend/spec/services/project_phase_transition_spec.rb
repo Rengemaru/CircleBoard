@@ -56,16 +56,17 @@ RSpec.describe ProjectPhaseTransition do
   describe "立ち上げ → 計画" do
     let(:project) { create(:project, phase: :kickoff) }
 
-    it "副進行役・コア2人以上・タスクの置き場所がなければ、すべて返す" do
+    it "副進行役・コア2人以上・タスクの置き場所・要件がなければ、すべて返す" do
       create(:project_participation, project: project)
 
       expect(transition(project, :planning).missing)
-        .to contain_exactly("sub_leader", "core_members", "task_location")
+        .to contain_exactly("sub_leader", "core_members", "task_location", "requirements")
     end
 
     # 進行役が1人目、副進行役が2人目のコアとして数える
-    it "副進行役がいてタスクの置き場所が決まっていれば進む" do
+    it "副進行役・タスクの置き場所・要件が揃えば進む" do
       create(:project_participation, project: project, role: :sub_leader)
+      project.requirements.create!(body: "予約できる")
       project.update!(task_location: :circleboard)
 
       expect(transition(project, :planning).missing).to be_empty
