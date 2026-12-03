@@ -1,7 +1,7 @@
 # whenever gem の設定。crontab を生成するためのファイルで、
 # アプリの実行時には読み込まれない。
 #
-# **本番はこのファイルでは動かない。** 実行イメージは ruby:3.3-slim で cron が
+# **本番はこのファイルでは動かない。** 実行イメージは ruby:3.4-slim で cron が
 # 入っておらず、whenever --update-crontab を打つ相手がいない。whenever は
 # crontab を生成するだけの gem なので、生成先が要る。
 # 本番で実際に動いているのは ops/crontab.example → VPS のホスト側 crontab で、

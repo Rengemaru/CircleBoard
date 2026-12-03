@@ -3,7 +3,7 @@
 # 注目スコアの日次更新(docs/spec-v2.2.md §3.4)。ホスト側 cron から呼ぶ。
 #
 # **backend/config/schedule.rb(whenever)は本番では動かない。** 実行イメージは
-# ruby:3.3-slim で cron が入っておらず、whenever --update-crontab を打つ相手が
+# ruby:3.4-slim で cron が入っておらず、whenever --update-crontab を打つ相手が
 # いない。whenever は crontab を生成するだけの gem なので、生成先が要る。
 # ホスト側の crontab から docker compose exec する形にした。
 set -euo pipefail
