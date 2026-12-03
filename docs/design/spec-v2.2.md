@@ -268,15 +268,43 @@ CREATE UNIQUE INDEX index_events_single_pinned ON events (pinned) WHERE pinned =
 | activity_schedule | string | NULL可 | 「毎週土曜」など自由記述 |
 | meeting_schedule | string | NULL可 | 「毎週水曜 19:00〜」など |
 | capacity | integer | NULL可 | null = 無制限 |
-| status | integer | NOT NULL, default: 0 | 0:recruiting / 1:in_progress / 2:completed |
+| phase | integer | NOT NULL, default: 0 | 0:concept / 1:recruiting / 2:kickoff / 3:planning / 4:executing / 5:done **2026-12 追加**（`status` を置き換える） |
+| goal | text | NULL可 | 何を作るか。構想を出るときに必須 **2026-12 追加** |
+| ends_on | date | NULL可 | 終わる日。構想を出るときに必須 **2026-12 追加** |
+| weekly_hours | integer | NULL可 | 週に使う時間の目安（時間）。募集に出すときに必須 **2026-12 追加** |
+| contact_method | string | NULL可 | 連絡手段。募集に出すときに必須 **2026-12 追加** |
+| recruiting_roles | string | NULL可 | 募集する役割（「フロントエンド・未経験OK」など）**2026-12 追加** |
+| recruiting_since | datetime | NULL可 | 今の募集を始めた時刻。null = 募集していない **2026-12 追加** |
+| recruitment_closed_at | datetime | NULL可 | 最後に募集を閉じた時刻 **2026-12 追加** |
+| recruitment_close_reason | integer | NULL可 | 0:manual / 1:capacity / 2:kickoff **2026-12 追加** |
+| task_location | integer | NULL可 | 0:circleboard / 1:github。立ち上げを出るときに必須。段階6までは 0 だけ選べる **2026-12 追加** |
+| owner_transfer_requested_at | datetime | NULL可 | 進行役が副進行役に引き継ぎを頼んだ時刻 **2026-12 追加** |
+| retrospective | text | NULL可 | 振り返り3行。完了に進むときに必須 **2026-12 追加** |
+| deliverable_url | string | NULL可 | 成果物の URL（任意）**2026-12 追加** |
+| completed_at | datetime | NULL可 | 完了にした時刻。サイネージの「完成！」（7日）に使う **2026-12 追加** |
 | visibility | integer | NOT NULL, default: 0 | 0:active / 1:trashed |
-| owner_id | bigint | FK users, NULL可 | ON DELETE SET NULL |
-| requires_approval | boolean | NOT NULL, default: false | 🟡 UIに出さない |
-| allow_multiple | boolean | NOT NULL, default: true | 🟡 UIに出さない |
-| recurrence_type | integer | NOT NULL, default: 0 | 🟡 |
+| owner_id | bigint | FK users, NULL可 | ON DELETE SET NULL。**進行役** |
 | created_at / updated_at | datetime | NOT NULL | |
 
 **注意：** `projects` に `spotlight_score` / `pinned` は持たせません。注目スコアはイベント専用の概念であり、サイネージのプロジェクト欄はステータス順（募集中を優先）で並べるためです。
+
+**2026-12 の変更（プロジェクト運営機能の段階1）。** 振る舞いは `docs/features/spec-project-phases-Claude.md`、
+決めた経緯は `docs/features/2026-11-29-プロジェクト運営機能とサイネージ-決定事項-Claude.md` にある。
+
+- **`status` を消して `phase` にする。** 移行は recruiting → 1、in_progress → 4、completed → 5。
+  フロントが `phase` に切り替わるまでは両方を持ち、切り替えた PR の次で `status` を消す
+- **`requires_approval` / `allow_multiple` / `recurrence_type` を消す。** 🟡 のまま使わなかった。
+  承認制は作らないと決めた（決定事項 §12.5）
+- **`description` は空でもよくする**（NOT NULL のまま、空文字を許す）。「なぜ作るか」などの文章は任意になり、
+  必須の「何を作るか」は `goal` に分けたため
+- **フォームの答えは項目ごとに列で持つ。** フェーズを進められるかの判定とサイネージに使うため。
+  必須は「そのフェーズを出る（または入る）とき」だけに求め、列は NULL可にする。
+  今あるプロジェクトの移行で空欄が残っても保存できるようにするため
+- **募集中かどうかは `recruiting_since` だけで決める。** 募集フェーズの「募集中」も、立ち上げ以降の
+  「追加募集（メンバー募集）」も同じ列。`recruiting_since` から **37日**（30日＋返事の猶予7日）たったものは、
+  列が残っていても募集していないとみなす。日次のバッチで閉じる形にしないのは、
+  本番の cron が VPS のホスト側にあり（`ops/crontab.example`）、足すたびに手作業が要るため
+- **`activity_schedule` は残す。** 決定事項に消す話はない
 
 ---
 
