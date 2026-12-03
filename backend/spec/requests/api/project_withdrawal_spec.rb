@@ -26,6 +26,13 @@ RSpec.describe "プロジェクトの脱退", type: :request do
       expect(participation).not_to be_cancelled
     end
 
+    it "存在しないプロジェクトには 404" do
+      sign_in(member)
+      post "/api/projects/0/withdrawal"
+
+      expect(response).to have_http_status(:not_found)
+    end
+
     # 403 にすると「参加していないこと」が分かってしまう
     it "参加していない人には 404" do
       sign_in(create(:user))
@@ -97,6 +104,13 @@ RSpec.describe "プロジェクトの脱退", type: :request do
 
       expect(response).to have_http_status(:forbidden)
       expect(participation.reload).not_to be_cancelled
+    end
+
+    it "存在しないプロジェクトには 404" do
+      sign_in(owner)
+      put "/api/projects/0/withdrawals/#{participation.id}"
+
+      expect(response).to have_http_status(:not_found)
     end
 
     # 通すと、本人の意思なしに抜けさせられる
