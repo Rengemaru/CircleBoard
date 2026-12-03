@@ -184,6 +184,22 @@ AND だとタグを足すほど結果が減り、0件になりやすい。
 - **企画者が退会済みの場合は `owner: null`**（キーは残る）。仕様書 §4.2 のサンプルコードが
   `@event.owner && {...}` と書いているのに合わせている。フロントは `owner` が null になりうる前提で型を定義すること
 
+### イベントのチラシ（2026-12 追加）
+
+仕様は `docs/features/spec-event-flyer-Claude.md`。
+
+| メソッド | パス | 誰が | 中身 |
+|---|---|---|---|
+| `PUT` | `/api/events/:id/flyer` | owner / 管理者 | 本文は画像のバイト列（`Content-Type: image/jpeg` など）。成功は 200 で更新後のイベントの詳細 |
+| `DELETE` | `/api/events/:id/flyer` | owner / 管理者 | 外す。成功は 200 で更新後のイベントの詳細。無ければ 404 |
+| `GET` | `/api/events/:id/flyer` | 🔓誰でも | 画像を返す。無い・論理削除済みは 404 |
+
+- 形式は送られた `Content-Type` ではなく先頭のバイトで見分ける。JPEG / PNG / WebP 以外は **415**
+- 500KB（512,000 バイト）を超えたら **413**
+- 配るときは見分けた形式の `Content-Type` と `X-Content-Type-Options: nosniff` を付ける
+- イベントの JSON（一覧・詳細・サイネージ）に `flyer_url`（無ければ `null`。更新時刻の印 `?v=` 付き）と `signage_message`（無ければ `null`）を足す
+- `POST` / `PATCH /api/events` は `signage_message`（40字まで）を受け付ける
+
 ### `POST /api/events` — 作成 🔒メンバー
 
 ```json

@@ -241,7 +241,11 @@ end
 | spotlight_score | integer | NOT NULL, default: 0 | cronで日次更新 |
 | pinned | boolean | NOT NULL, default: false | 管理者ピン留め |
 | recurrence_type | integer | NOT NULL, default: 0 | 🟡 0:one_time / 1:recurring |
+| signage_message | string | NULL可 | サイネージでの一言（40字まで）**2026-12 追加** |
 | created_at / updated_at | datetime | NOT NULL | |
+
+チラシの画像は `events` の列にせず、§2.10 の `event_flyers` に置く（一覧で `Event` を読むたびに画像まで読まないため）。
+仕様は `docs/features/spec-event-flyer-Claude.md`。
 
 **インデックス:**
 ```sql
@@ -495,6 +499,24 @@ DBで表せるものはDBに寄せていますが、「1人5件まで」は素�
 
 ---
 
+### 2.10 event_flyers **2026-12 追加**
+
+イベントのチラシの画像（1つのイベントに1枚）。仕様は `docs/features/spec-event-flyer-Claude.md`。
+
+| カラム | 型 | 制約 |
+|---|---|---|
+| id | bigint | PK |
+| event_id | bigint | FK events, NOT NULL, **UNIQUE**, ON DELETE CASCADE |
+| data | binary（bytea） | NOT NULL。ブラウザで長辺1600px・500KB以下に縮めたもの |
+| content_type | string | NOT NULL（`image/jpeg` / `image/png` / `image/webp`。先頭のバイトで見分けた値） |
+| byte_size | integer | NOT NULL（512,000 まで） |
+| created_at / updated_at | datetime | NOT NULL |
+
+- **Active Storage は使わない**（AGENTS.md §1）。PostgreSQL に直接入れる（決定事項 §12.3）
+- `event_id` の UNIQUE で「1枚まで」を DB で保証する。載せ直しは同じ行を上書きする
+
+---
+
 ## 3. 注目スコア（確定版）
 
 ### 3.1 計算式
@@ -595,6 +617,13 @@ VPS公開により「未ログインで見える」が実質「全世界に見�
 | **プロフィール**（学科・自己紹介・スキル・リンク） | **❌** | ✅ 閲覧 | ❌ |
 | プロフィールの編集 | ❌ | **本人のみ** | ❌ |
 | 管理者機能 | ❌ | admin のみ | ❌ |
+
+**イベントのチラシ**（2026-12 追加。`docs/features/spec-event-flyer-Claude.md`）
+
+| 操作 | 未ログイン | メンバー | 管理者 | サイネージ |
+|---|---|---|---|---|
+| チラシを見る | ✅ | ✅ | ✅ | ✅ |
+| チラシを載せる・外す | ❌ | そのイベントの owner のみ | ✅ | ❌ |
 
 **管理者がユーザーに対して行える操作**（2026-09-12 追加）
 
