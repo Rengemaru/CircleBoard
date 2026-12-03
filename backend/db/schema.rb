@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_09_12_141358) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_03_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -90,7 +90,22 @@ ActiveRecord::Schema[7.2].define(version: 2026_09_12_141358) do
     t.integer "recurrence_type", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "phase", default: 0, null: false
+    t.text "goal"
+    t.date "ends_on"
+    t.integer "weekly_hours"
+    t.string "contact_method"
+    t.string "recruiting_roles"
+    t.datetime "recruiting_since"
+    t.datetime "recruitment_closed_at"
+    t.integer "recruitment_close_reason"
+    t.integer "task_location"
+    t.datetime "owner_transfer_requested_at"
+    t.text "retrospective"
+    t.string "deliverable_url"
+    t.datetime "completed_at"
     t.index ["owner_id"], name: "index_projects_on_owner_id"
+    t.index ["phase", "visibility"], name: "index_projects_on_phase_and_visibility"
   end
 
   create_table "signage_tokens", force: :cascade do |t|
