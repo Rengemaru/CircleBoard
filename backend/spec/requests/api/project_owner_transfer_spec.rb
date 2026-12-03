@@ -103,6 +103,28 @@ RSpec.describe "/api/projects/:project_id/owner_transfer", type: :request do
     end
   end
 
+  describe "詳細に返る役割と引き継ぎ" do
+    it "副進行役、参加者の役割、自分の役割を返す" do
+      sign_in(owner)
+      get "/api/projects/#{project.id}"
+
+      body = response.parsed_body
+      expect(body["sub_leader"]["id"]).to eq(sub_leader.user_id)
+      expect(body["participants"].first).to include("participation_id" => sub_leader.id, "role" => "sub_leader")
+      expect(body["current_user_role"]).to eq("owner")
+      expect(body["owner_transfer_requested"]).to be(false)
+    end
+
+    it "メンバーには owner_transfer_requested をキーごと返さない" do
+      member = create(:project_participation, project: project, role: :core).user
+      sign_in(member)
+      get "/api/projects/#{project.id}"
+
+      expect(response.parsed_body["current_user_role"]).to eq("core")
+      expect(response.parsed_body).not_to have_key("owner_transfer_requested")
+    end
+  end
+
   it "副進行役の脱退を承認すると、引き継ぎの頼みは取り消す" do
     project.update!(owner_transfer_requested_at: 1.hour.ago)
 
