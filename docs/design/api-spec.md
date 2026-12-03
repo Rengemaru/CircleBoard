@@ -268,7 +268,8 @@ AND だとタグを足すほど結果が減り、0件になりやすい。
 
 | クエリ | 既定 | 意味 |
 |---|---|---|
-| `status` | **終了以外** | `recruiting` / `in_progress` / `completed`。未知の値は既定に戻す |
+| `phase` | **募集〜実行（1〜4）** | `concept` / `recruiting` / `kickoff` / `planning` / `executing` / `done`。カンマ区切りで複数。未知の値は既定に戻す **2026-12 追加** |
+| `status` | **終了以外** | `recruiting` / `in_progress` / `completed`。未知の値は既定に戻す。**`phase` に切り替えたら消す** |
 | `tag_ids` | なし | タグで絞り込み。カンマ区切りで複数指定でき、**複数のときは OR**（`GET /api/events` と同じ） |
 | `q` | なし | 企画名の部分一致（`GET /api/events` と同じ。同じ concern を共有している） |
 
@@ -281,6 +282,10 @@ enum の整数（0:recruiting 1:in_progress 2:completed）がそのままこの�
 
 イベントと違い注目スコアは使わない。プロジェクトには開催日が無く、
 締切感が存在しないため（`wireframe-signage.html`）。
+
+**`phase` を使うとき（2026-12 追加）：** 並び順はフェーズの番号順。
+`concept`（構想）は**自分が進行役のものだけ**が返る（管理者は全件）。ほかの人の構想は、ないものとして扱う
+（`spec-v2.2.md` §4.1）。仕様は `docs/features/spec-project-phases-Claude.md`。
 
 ### プロジェクトの脱退（2026-09-12 追加）
 
