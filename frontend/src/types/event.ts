@@ -30,6 +30,10 @@ export type EventSummary = {
   pinned: boolean;
   external_url: string | null;
   tags: Tag[];
+  // チラシの画像の URL(API からの相対パス。無ければ null)と、サイネージでの一言
+  // (docs/features/spec-event-flyer-Claude.md)。画像は apiUrl() で絶対 URL にして使う
+  flyer_url: string | null;
+  signage_message: string | null;
   // owner と current_user_joined はログイン時のみサーバーが返す。
   // 未ログインではキーごと存在しない(docs/spec-v2.2.md §4.2)。
   // 省略可能であることを型でも表す

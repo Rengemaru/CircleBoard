@@ -18,6 +18,12 @@ const BASE_URL =
     ? `${window.location.protocol}//${window.location.hostname}:${import.meta.env.VITE_API_PORT || "3000"}`
     : "");
 
+// <img src> のように apiFetch を通さずに API を指すとき用。
+// 本番は同じオリジンなのでパスのまま、開発は :3000 を付ける(BASE_URL と同じ考え方)
+export function apiUrl(path: string): string {
+  return `${BASE_URL}${path}`;
+}
+
 export class ApiError extends Error {
   // コンストラクタの引数プロパティ記法は erasableSyntaxOnly が禁じているため使わない
   readonly status: number;
