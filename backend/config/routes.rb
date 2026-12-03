@@ -18,6 +18,7 @@ Rails.application.routes.draw do
       resources :withdrawals, only: [ :update, :destroy ], controller: "project_withdrawal_reviews"
       # フェーズは1つ進める・1つ戻すだけ(docs/api-spec.md §3「フェーズと運営の操作」)
       resource :phase, only: [ :update ], controller: "project_phases"
+      resource :recruitment, only: [ :create, :destroy ], controller: "project_recruitments"
     end
     resources :tags, only: [ :index ]
 

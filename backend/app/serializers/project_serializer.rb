@@ -29,6 +29,10 @@ class ProjectSerializer
       phase: @project.phase,
       # 今のフェーズを出るのに足りない項目。画面の「次にやること」に使う
       missing: @project.missing_to_advance,
+      # 募集中か。フェーズ2〜4で true なら追加募集(メンバー募集)
+      recruiting: @project.recruitment_open?,
+      # 最後に閉じたとき。画面に「定員に達したので閉じました」などと出す
+      recruitment_closed: recruitment_closed_json,
       tags: @project.tags.map { TagSerializer.new(_1).as_json }
     }
 
@@ -50,6 +54,12 @@ class ProjectSerializer
   end
 
   private
+
+  def recruitment_closed_json
+    return nil if @project.recruitment_closed_at.nil?
+
+    { at: @project.recruitment_closed_at.iso8601, reason: @project.recruitment_close_reason }
+  end
 
   # 返すキーの集合は docs/api-spec.md §5 に合わせる。
   # description や activity_schedule は載せない（サイネージの枠に入らない）

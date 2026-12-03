@@ -15,9 +15,14 @@ module Api
       end
 
       return render_error(:unprocessable_entity, "すでに参加しています") if already_joined?
+      # 参加は募集中(追加募集を含む)だけ受け付ける(spec-project-phases-Claude.md §2)
+      return render_error(:unprocessable_entity, "このプロジェクトは今は募集していません") unless @project.recruitment_open?
       return render_error(:unprocessable_entity, "定員に達しています") if @project.full?
 
-      @project.project_participations.create!(user: current_user)
+      @project.transaction do
+        @project.project_participations.create!(user: current_user)
+        close_recruitment_if_full
+      end
       render json: project_json, status: :created
     rescue ActiveRecord::RecordNotUnique
       # UNIQUE(project_id, user_id) が最後の砦。同時に2回押されても二重にならない
@@ -25,6 +30,16 @@ module Api
     end
 
     private
+
+    # この参加で定員に達したら募集を閉じる(決定事項 §4.3)。
+    # 関連はキャッシュ済みなので、数え直すために読み直す
+    def close_recruitment_if_full
+      @project.active_project_participations.reset
+      return unless @project.full?
+
+      @project.close_recruitment(:capacity)
+      @project.save!
+    end
 
     def set_project
       @project = Project.active.visible_to(current_user).find_by(id: params[:project_id])

@@ -62,26 +62,18 @@ class ProjectPhaseTransition
   def apply_side_effects
     case [ @project.phase, @to ]
     in [ "concept", "recruiting" ]
-      @project.recruiting_since = Time.current
+      @project.open_recruitment
     in [ "recruiting", "kickoff" ]
-      close_recruitment(:kickoff)
+      @project.close_recruitment(:kickoff)
     in [ "recruiting", "concept" ]
-      close_recruitment(:manual)
+      @project.close_recruitment(:manual)
     in [ "executing", "done" ]
-      close_recruitment(:manual)
+      @project.close_recruitment(:manual)
       @project.completed_at = Time.current
     in [ "done", "executing" ]
       @project.completed_at = nil
     else
       nil
     end
-  end
-
-  def close_recruitment(reason)
-    return if @project.recruiting_since.nil?
-
-    @project.recruiting_since = nil
-    @project.recruitment_closed_at = Time.current
-    @project.recruitment_close_reason = reason
   end
 end
