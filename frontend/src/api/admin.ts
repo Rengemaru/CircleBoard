@@ -57,8 +57,9 @@ export type AdminPostRow = {
   id: number;
   kind: PostKind;
   title: string;
-  // イベントは recruiting / completed の2値、プロジェクトは in_progress を含む3値
-  status: "recruiting" | "in_progress" | "completed";
+  // イベントは recruiting / completed の2値。プロジェクトはフェーズを大まかにまとめた
+  // concept / recruiting / in_progress / completed(backend の Project#coarse_status)
+  status: "concept" | "recruiting" | "in_progress" | "completed";
   // 論理削除済みかどうか。status とは別の列(visibility)なので独立して立つ。
   // 「削除済みの募集中」があり得る
   trashed: boolean;
