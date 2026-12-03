@@ -80,18 +80,23 @@ class ProjectSerializer
 
   def signed_in? = @current_user.present?
 
-  # 捌けるのは owner 本人と管理者だけなので、それ以外には**キーごと返さない**。
+  # 捌けるのは進行役・副進行役・管理者だけなので、それ以外には**キーごと返さない**。
   # 「誰が抜けたがっているか」は他の参加者に見せる情報ではない(AGENTS.md §3-2)
   def withdrawal_requests_json
-    return {} unless owner_or_admin?
+    return {} unless leader_or_admin?
 
     { withdrawal_requests: withdrawal_requests }
   end
 
-  def owner_or_admin?
+  # ApplicationController#project_leader_or_admin? と同じ判定
+  def leader_or_admin?
     return false if @current_user.nil?
 
-    @current_user.admin? || @project.owner_id == @current_user.id
+    @current_user.admin? || @project.owner_id == @current_user.id || sub_leader?
+  end
+
+  def sub_leader?
+    @current_user.present? && @project.sub_leader_participation&.user_id == @current_user.id
   end
 
   # 読み込み済みの配列から絞るので追加SQLが飛ばない
