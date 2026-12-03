@@ -72,6 +72,8 @@
 | 1 | `users.suspended_at` | 0.2-5 で「作らない」 | **追加する**（2026-08-20） | `wireframe-admin-ver2.html` ② がアカウント停止を要求。0.3 の基準どおり「必要になったので今入れる」ケースであり、基準を破ってはいない |
 | 2 | 管理者画面の枚数 | 0.2-10 で「3画面」 | **7画面**（`wireframe-admin-ver2.html`） | オーナーがワイヤーフレームを差し替え。着手順は `docs/instructions.md` Phase 7 |
 | 3 | UIコンポーネントライブラリ | `AGENTS.md` §1 で「採用しない（提案も不要）」 | **`smarthr-ui` を採用する**（2026-09-09） | オーナー判断。併せて Tailwind を v4 から v3.4 に降格する（`smarthr-ui` が `tailwindcss@^3.4` に依存するため）。手順は `docs/instructions.md` Phase 8 |
+| 4 | プロジェクトの状態 | §2.3 の `status`（募集中／進行中／完了の3つ） | **6つのフェーズ（`phase`）に置き換える**（2026-11-29 決定、2026-12 仕様化） | 初心者の進行役を「次はこれを決めて」と案内するため。決定事項は `docs/features/2026-11-29-プロジェクト運営機能とサイネージ-決定事項-Claude.md`、振る舞いは `docs/features/spec-project-phases-Claude.md` |
+| 5 | owner の付け替え・co_organizer | 作らない（`AGENTS.md` §10） | **副進行役を置き、進行役を引き継げる**（2026-11-29 決定） | 進行役が就活などで抜けても止まらないようにするため。`AGENTS.md` §10 はオーナーが PR #345 で直した |
 
 **`is_active_override` は引き続き作りません。** 停止は `suspended_at` の有無だけで表せます。
 真偽値と時刻の2本を持つと「フラグは立っているが時刻が無い」状態が作れてしまいます。
@@ -268,15 +270,43 @@ CREATE UNIQUE INDEX index_events_single_pinned ON events (pinned) WHERE pinned =
 | activity_schedule | string | NULL可 | 「毎週土曜」など自由記述 |
 | meeting_schedule | string | NULL可 | 「毎週水曜 19:00〜」など |
 | capacity | integer | NULL可 | null = 無制限 |
-| status | integer | NOT NULL, default: 0 | 0:recruiting / 1:in_progress / 2:completed |
+| phase | integer | NOT NULL, default: 0 | 0:concept / 1:recruiting / 2:kickoff / 3:planning / 4:executing / 5:done **2026-12 追加**（`status` を置き換える） |
+| goal | text | NULL可 | 何を作るか。構想を出るときに必須 **2026-12 追加** |
+| ends_on | date | NULL可 | 終わる日。構想を出るときに必須 **2026-12 追加** |
+| weekly_hours | integer | NULL可 | 週に使う時間の目安（時間）。募集に出すときに必須 **2026-12 追加** |
+| contact_method | string | NULL可 | 連絡手段。募集に出すときに必須 **2026-12 追加** |
+| recruiting_roles | string | NULL可 | 募集する役割（「フロントエンド・未経験OK」など）**2026-12 追加** |
+| recruiting_since | datetime | NULL可 | 今の募集を始めた時刻。null = 募集していない **2026-12 追加** |
+| recruitment_closed_at | datetime | NULL可 | 最後に募集を閉じた時刻 **2026-12 追加** |
+| recruitment_close_reason | integer | NULL可 | 0:manual / 1:capacity / 2:kickoff **2026-12 追加** |
+| task_location | integer | NULL可 | 0:circleboard / 1:github。立ち上げを出るときに必須。段階6までは 0 だけ選べる **2026-12 追加** |
+| owner_transfer_requested_at | datetime | NULL可 | 進行役が副進行役に引き継ぎを頼んだ時刻 **2026-12 追加** |
+| retrospective | text | NULL可 | 振り返り3行。完了に進むときに必須 **2026-12 追加** |
+| deliverable_url | string | NULL可 | 成果物の URL（任意）**2026-12 追加** |
+| completed_at | datetime | NULL可 | 完了にした時刻。サイネージの「完成！」（7日）に使う **2026-12 追加** |
 | visibility | integer | NOT NULL, default: 0 | 0:active / 1:trashed |
-| owner_id | bigint | FK users, NULL可 | ON DELETE SET NULL |
-| requires_approval | boolean | NOT NULL, default: false | 🟡 UIに出さない |
-| allow_multiple | boolean | NOT NULL, default: true | 🟡 UIに出さない |
-| recurrence_type | integer | NOT NULL, default: 0 | 🟡 |
+| owner_id | bigint | FK users, NULL可 | ON DELETE SET NULL。**進行役** |
 | created_at / updated_at | datetime | NOT NULL | |
 
 **注意：** `projects` に `spotlight_score` / `pinned` は持たせません。注目スコアはイベント専用の概念であり、サイネージのプロジェクト欄はステータス順（募集中を優先）で並べるためです。
+
+**2026-12 の変更（プロジェクト運営機能の段階1）。** 振る舞いは `docs/features/spec-project-phases-Claude.md`、
+決めた経緯は `docs/features/2026-11-29-プロジェクト運営機能とサイネージ-決定事項-Claude.md` にある。
+
+- **`status` を消して `phase` にする。** 移行は recruiting → 1、in_progress → 4、completed → 5。
+  フロントが `phase` に切り替わるまでは両方を持ち、切り替えた PR の次で `status` を消す
+- **`requires_approval` / `allow_multiple` / `recurrence_type` を消す。** 🟡 のまま使わなかった。
+  承認制は作らないと決めた（決定事項 §12.5）
+- **`description` は空でもよくする**（NOT NULL のまま、空文字を許す）。「なぜ作るか」などの文章は任意になり、
+  必須の「何を作るか」は `goal` に分けたため
+- **フォームの答えは項目ごとに列で持つ。** フェーズを進められるかの判定とサイネージに使うため。
+  必須は「そのフェーズを出る（または入る）とき」だけに求め、列は NULL可にする。
+  今あるプロジェクトの移行で空欄が残っても保存できるようにするため
+- **募集中かどうかは `recruiting_since` だけで決める。** 募集フェーズの「募集中」も、立ち上げ以降の
+  「追加募集（メンバー募集）」も同じ列。`recruiting_since` から **37日**（30日＋返事の猶予7日）たったものは、
+  列が残っていても募集していないとみなす。日次のバッチで閉じる形にしないのは、
+  本番の cron が VPS のホスト側にあり（`ops/crontab.example`）、足すたびに手作業が要るため
+- **`activity_schedule` は残す。** 決定事項に消す話はない
 
 ---
 
@@ -334,8 +364,7 @@ CREATE UNIQUE INDEX index_event_participations_active
 | id | bigint | PK |
 | project_id | bigint | FK projects, NULL可, **ON DELETE SET NULL** |
 | user_id | bigint | FK users, NULL可, ON DELETE SET NULL |
-| status | integer | NOT NULL, default: 0（0:approved / 1:pending / 2:rejected）🟡 MVPは0固定 |
-| approved_at | datetime | NOT NULL（MVPでは created_at と同値） |
+| role | integer | NOT NULL, default: 0（0:member / 1:core / 2:sub_leader）**2026-12 追加** |
 | withdrawal_requested_at | datetime | NULL可（null = 脱退を申請していない）**2026-09-12 追加** |
 | cancelled_at | datetime | NULL可（null = 参加中）**2026-09-12 追加** |
 | created_at / updated_at | datetime | NOT NULL |
@@ -344,7 +373,18 @@ CREATE UNIQUE INDEX index_event_participations_active
 -- 抜けた人は対象外なので、あとから戻れる（events と同じ形）
 CREATE UNIQUE INDEX index_project_participations_active
   ON project_participations (project_id, user_id) WHERE cancelled_at IS NULL;
+
+-- 副進行役は1プロジェクトに1人まで（2026-12 追加）。ピン留めと同じく DB で保証する
+CREATE UNIQUE INDEX index_project_participations_single_sub_leader
+  ON project_participations (project_id) WHERE role = 2 AND cancelled_at IS NULL;
 ```
+
+**2026-12 の変更（プロジェクト運営機能の段階1）：**
+- **`role` を足す。** 進行役は `projects.owner_id` で、参加の行は持たない（owner は参加表明できない。Issue #307）。
+  コアメンバーは権限がメンバーと同じで、立ち上げの条件「自分を含めて2人以上」を数えるための印。
+  数えるときは進行役を1人として足す
+- **`status` と `approved_at` を消す。** 承認制は作らないと決めた（決定事項 §12.5）。
+  `approved_at` は常に `created_at` と同じ値で、意味のある情報を持っていない
 
 **脱退は申請制にする（オーナー決定 2026-09-12）。**
 プロジェクトは継続的に成果物を作る活動で、抜けられると owner が引き継ぎを考える
@@ -429,6 +469,29 @@ DBで表せるものはDBに寄せていますが、「1人5件まで」は素�
 **`url` のスキームを検証するのは `javascript:` を弾くためです。** 利用者が入れた文字列を
 そのまま `<a href>` に置くと、他の部員がクリックしたときにスクリプトが動きます。
 フロント側でも弾きますが、**サーバー側の検証を正とします**（フロントだけだと `curl` で回避できる）。
+
+---
+
+### 2.9 project_requirements **2026-12 追加**
+
+プロジェクトの要件（「〜できる」の1行）。立ち上げフェーズを出るときに、見送りでないものが1件以上要る。
+
+| カラム | 型 | 制約 |
+|---|---|---|
+| id | bigint | PK |
+| project_id | bigint | FK projects, NOT NULL, ON DELETE CASCADE |
+| body | string | NOT NULL（80字まで。「〜できる」の1行） |
+| priority | integer | NOT NULL, default: 0（0:must / 1:nice_to_have / 2:not_this_time） |
+| position | integer | NOT NULL, default: 0（並び順） |
+| shelved_at | datetime | NULL可（null = 見送りにしていない） |
+| created_by_id | bigint | FK users, NULL可, ON DELETE SET NULL |
+| created_at / updated_at | datetime | NOT NULL |
+
+- **段階1は1行のリストと優先度だけ。** 画面ごと・コアループから書き出す案内（決定事項 §6.1・§6.2）は段階3で足す
+- **見送りは消さずに `shelved_at` を入れる。** 振り返りで「計画時5個 → 7個」と見せるため（決定事項 §6.3）
+- 「今回はやらない」（`not_this_time`）と見送り（`shelved_at`）は別の軸。前者は「やらないこと」の一覧として書くもので、
+  後者は書いたあとにやめたもの
+- プロジェクトを物理削除することはない（論理削除）ので CASCADE で困らない
 
 ---
 
@@ -556,6 +619,29 @@ VPS公開により「未ログインで見える」が実質「全世界に見�
 | プロジェクトの脱退を申請 | ❌ | 自分の参加のみ | 自分の参加のみ | ❌ |
 | 脱退の申請を取り下げ | ❌ | 自分の申請のみ | 自分の申請のみ | ❌ |
 | 脱退の承認・却下 | ❌ | その企画の owner のみ | ✅ | ❌ |
+
+**プロジェクトの運営についての操作**（2026-12 追加。プロジェクト運営機能の段階1）
+
+「進行役」は `owner_id`、「副進行役」は `project_participations.role = sub_leader`。
+**副進行役は進行役と同じ操作ができる**（決定事項 §5.1）。下の表で「進行役・副進行役」と書いたところは、上の表の「owner のみ」も含めて置き換える（プロジェクトの編集・論理削除・脱退の承認と却下）。
+
+| 操作 | 未ログイン | メンバー・コア | 進行役・副進行役 | 管理者 | サイネージ |
+|---|---|---|---|---|---|
+| 構想（フェーズ0）のプロジェクトを見る | ❌ | ❌ | 進行役のみ | ✅ | ❌ |
+| 募集〜完了（フェーズ1〜5）のプロジェクトを見る | ❌ | ✅ | ✅ | ✅ | 1〜4 のみ（段階1の間） |
+| フェーズを1つ進める・1つ戻す | ❌ | ❌ | ✅ | ✅ | ❌ |
+| 募集を閉じる・追加募集を始める・募集を続ける | ❌ | ❌ | ✅ | ✅ | ❌ |
+| コアメンバーの印を付ける・外す | ❌ | ❌ | ✅ | ✅ | ❌ |
+| 副進行役を決める・外す | ❌ | ❌ | 進行役のみ | ✅ | ❌ |
+| 進行役の引き継ぎを頼む・取り消す | ❌ | ❌ | 進行役のみ | ❌ | ❌ |
+| 進行役の引き継ぎを受ける・断る | ❌ | ❌ | 副進行役のみ | ❌ | ❌ |
+| 要件を足す | ❌ | ✅（参加中のみ） | ✅ | ✅ | ❌ |
+| 要件を直す・見送りにする・並べ替える | ❌ | ❌ | ✅ | ✅ | ❌ |
+| 複製して次のシーズンを作る | ❌ | ❌ | ✅ | ✅ | ❌ |
+
+- **構想のプロジェクトは、ないものとして扱う。** 進行役と管理者以外には一覧に出さず、詳細は 404 を返す（403 にすると「ある」ことが分かる）
+- **副進行役を決めるのは進行役だけ。** 副進行役が自分の席を他人に渡せると、進行役の知らないうちに代わりが変わる
+- **引き継ぎは本人どうしの合意で行う。** 頼むのは進行役、受けるのは副進行役。管理者が代わりに付け替える操作は段階1では作らない（卒業時の引き継ぎとあわせて段階5で決める）
 
 **自分自身の権限は変えられない。** 降格した瞬間にこの画面から締め出され、自分で戻せなくなる。
 **この条件があるので「管理者が0人になる」は起こらない。** 操作している本人が必ず管理者のまま
