@@ -16,6 +16,7 @@ import { fetchProjects } from "../api/projects";
 import type { CurrentUser } from "../api/session";
 import { useCurrentUser } from "../hooks/useCurrentUser";
 import { formatCountdown } from "../lib/countdown";
+import { PROJECT_PHASE } from "../lib/projectPhase";
 import type { EventSummary } from "../types/event";
 import type { ProjectSummary } from "../types/project";
 
@@ -232,8 +233,8 @@ function ProjectSection({
               {/* 行の枠全体を詳細へのリンクにする(Issue #323) */}
               <PostCardLink kind="project" id={project.id} className="px-4 py-3">
                 <Cluster align="center" gap="XS">
-                  <Badge tone={project.status === "recruiting" ? "recruiting" : "inprogress"}>
-                    {project.status === "recruiting" ? "募集中" : "進行中"}
+                  <Badge tone={PROJECT_PHASE[project.phase].tone}>
+                    {PROJECT_PHASE[project.phase].label}
                   </Badge>
                   {/* 行の中では最大13em(≒13文字)で1行省略する。min-w-0 で狭い画面
                       ではさらに縮む。枠ごとリンクにしたのでリンクは張らず、title 属性で
