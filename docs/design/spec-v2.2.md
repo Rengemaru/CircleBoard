@@ -362,8 +362,7 @@ CREATE UNIQUE INDEX index_event_participations_active
 | id | bigint | PK |
 | project_id | bigint | FK projects, NULL可, **ON DELETE SET NULL** |
 | user_id | bigint | FK users, NULL可, ON DELETE SET NULL |
-| status | integer | NOT NULL, default: 0（0:approved / 1:pending / 2:rejected）🟡 MVPは0固定 |
-| approved_at | datetime | NOT NULL（MVPでは created_at と同値） |
+| role | integer | NOT NULL, default: 0（0:member / 1:core / 2:sub_leader）**2026-12 追加** |
 | withdrawal_requested_at | datetime | NULL可（null = 脱退を申請していない）**2026-09-12 追加** |
 | cancelled_at | datetime | NULL可（null = 参加中）**2026-09-12 追加** |
 | created_at / updated_at | datetime | NOT NULL |
@@ -372,7 +371,18 @@ CREATE UNIQUE INDEX index_event_participations_active
 -- 抜けた人は対象外なので、あとから戻れる（events と同じ形）
 CREATE UNIQUE INDEX index_project_participations_active
   ON project_participations (project_id, user_id) WHERE cancelled_at IS NULL;
+
+-- 副進行役は1プロジェクトに1人まで（2026-12 追加）。ピン留めと同じく DB で保証する
+CREATE UNIQUE INDEX index_project_participations_single_sub_leader
+  ON project_participations (project_id) WHERE role = 2 AND cancelled_at IS NULL;
 ```
+
+**2026-12 の変更（プロジェクト運営機能の段階1）：**
+- **`role` を足す。** 進行役は `projects.owner_id` で、参加の行は持たない（owner は参加表明できない。Issue #307）。
+  コアメンバーは権限がメンバーと同じで、立ち上げの条件「自分を含めて2人以上」を数えるための印。
+  数えるときは進行役を1人として足す
+- **`status` と `approved_at` を消す。** 承認制は作らないと決めた（決定事項 §12.5）。
+  `approved_at` は常に `created_at` と同じ値で、意味のある情報を持っていない
 
 **脱退は申請制にする（オーナー決定 2026-09-12）。**
 プロジェクトは継続的に成果物を作る活動で、抜けられると owner が引き継ぎを考える
