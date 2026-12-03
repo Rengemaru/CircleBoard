@@ -194,6 +194,10 @@ class Event < ApplicationRecord
 
   # チラシの画像(1枚まで)。消すのは DB の ON DELETE CASCADE に任せる
   has_one :flyer, class_name: "EventFlyer", dependent: nil
+  # 一覧や詳細で「チラシがあるか」と URL の印(更新時刻)だけが要るとき用。
+  # flyer を includes すると、イベントの数だけ画像の本体(数百KB)まで読んでしまう
+  has_one :flyer_info, -> { select(:id, :event_id, :updated_at) },
+          class_name: "EventFlyer", inverse_of: false, dependent: nil
 
   has_many :event_tags, dependent: :destroy
   has_many :tags, through: :event_tags
