@@ -60,5 +60,5 @@ Issue #335 が求めている「Ruby 4.0 の上でテストを走らせて、落
 
 1. Rails 8.1 への移行（#339・#340）が終わっていることを確かめる
 2. §4 の確認をする。落ちたテストがあれば、ここに追記する
-3. `.ruby-version`（ルートと `backend/`）、`backend/Dockerfile`（`builder` と `runtime` の2か所）、`backend/Dockerfile.dev` を 4.0 にする。場所の一覧は `rails-upgrade-plan-Claude.md` §4
+3. `backend/.ruby-version`、`backend/Dockerfile`（`builder` と `runtime` の2か所）、`backend/Dockerfile.dev` を 4.0 にする。場所の一覧は `rails-upgrade-plan-Claude.md` §4
 4. Ruby 4.0 で新しく bundled gem になったものを使い始めるときは、Gemfile に足す
