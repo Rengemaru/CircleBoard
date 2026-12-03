@@ -72,6 +72,8 @@
 | 1 | `users.suspended_at` | 0.2-5 で「作らない」 | **追加する**（2026-08-20） | `wireframe-admin-ver2.html` ② がアカウント停止を要求。0.3 の基準どおり「必要になったので今入れる」ケースであり、基準を破ってはいない |
 | 2 | 管理者画面の枚数 | 0.2-10 で「3画面」 | **7画面**（`wireframe-admin-ver2.html`） | オーナーがワイヤーフレームを差し替え。着手順は `docs/instructions.md` Phase 7 |
 | 3 | UIコンポーネントライブラリ | `AGENTS.md` §1 で「採用しない（提案も不要）」 | **`smarthr-ui` を採用する**（2026-09-09） | オーナー判断。併せて Tailwind を v4 から v3.4 に降格する（`smarthr-ui` が `tailwindcss@^3.4` に依存するため）。手順は `docs/instructions.md` Phase 8 |
+| 4 | プロジェクトの状態 | §2.3 の `status`（募集中／進行中／完了の3つ） | **6つのフェーズ（`phase`）に置き換える**（2026-11-29 決定、2026-12 仕様化） | 初心者の進行役を「次はこれを決めて」と案内するため。決定事項は `docs/features/2026-11-29-プロジェクト運営機能とサイネージ-決定事項-Claude.md`、振る舞いは `docs/features/spec-project-phases-Claude.md` |
+| 5 | owner の付け替え・co_organizer | 作らない（`AGENTS.md` §10） | **副進行役を置き、進行役を引き継げる**（2026-11-29 決定） | 進行役が就活などで抜けても止まらないようにするため。`AGENTS.md` §10 はオーナーが PR #345 で直した |
 
 **`is_active_override` は引き続き作りません。** 停止は `suspended_at` の有無だけで表せます。
 真偽値と時刻の2本を持つと「フラグは立っているが時刻が無い」状態が作れてしまいます。
