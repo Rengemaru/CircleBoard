@@ -21,6 +21,7 @@ Rails.application.routes.draw do
       resource :recruitment, only: [ :create, :destroy ], controller: "project_recruitments"
       resources :participations, only: [ :update ], controller: "project_participation_roles"
       resource :owner_transfer, only: [ :create, :update, :destroy ], controller: "project_owner_transfers"
+      resource :duplication, only: [ :create ], controller: "project_duplications"
     end
     resources :tags, only: [ :index ]
 

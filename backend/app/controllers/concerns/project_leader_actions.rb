@@ -26,8 +26,9 @@ module ProjectLeaderActions
 
   # 成功したら更新後の詳細を返し、画面がそのまま描き直せるようにする。
   # includes はN+1対策(AGENTS.md §3-3)
-  def render_project
-    project = Project.includes(:tags, :owner, active_project_participations: :user).find(@project.id)
-    render json: ProjectSerializer.new(project, current_user: current_user).as_json
+  # 複製のように別のプロジェクトを返すときは project と status を渡す
+  def render_project(project = @project, status: :ok)
+    project = Project.includes(:tags, :owner, active_project_participations: :user).find(project.id)
+    render json: ProjectSerializer.new(project, current_user: current_user).as_json, status: status
   end
 end
