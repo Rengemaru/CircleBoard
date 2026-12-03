@@ -105,6 +105,15 @@ class Project < ApplicationRecord
             },
             allow_nil: true
 
+  # その人に見えるプロジェクト(spec-v2.2.md §4.1)。構想(フェーズ0)は進行役の
+  # 下書きなので、進行役本人と管理者にしか見えない。ほかの人には「ないもの」として
+  # 扱うので、一覧・詳細・参加表明・脱退のどこからでも同じこのスコープを通す
+  scope :visible_to, lambda { |user|
+    next all if user.admin?
+
+    where.not(phase: :concept).or(where(owner_id: user.id))
+  }
+
   has_many :project_tags, dependent: :destroy
   has_many :tags, through: :project_tags
   # プロジェクトを消しても参加レコードは残す（project_id が NULL になる）ため
