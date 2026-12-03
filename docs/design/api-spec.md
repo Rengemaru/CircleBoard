@@ -268,7 +268,8 @@ AND だとタグを足すほど結果が減り、0件になりやすい。
 
 | クエリ | 既定 | 意味 |
 |---|---|---|
-| `status` | **終了以外** | `recruiting` / `in_progress` / `completed`。未知の値は既定に戻す |
+| `phase` | **募集〜実行（1〜4）** | `concept` / `recruiting` / `kickoff` / `planning` / `executing` / `done`。カンマ区切りで複数。未知の値は既定に戻す **2026-12 追加** |
+| `status` | **終了以外** | `recruiting` / `in_progress` / `completed`。未知の値は既定に戻す。**`phase` に切り替えたら消す** |
 | `tag_ids` | なし | タグで絞り込み。カンマ区切りで複数指定でき、**複数のときは OR**（`GET /api/events` と同じ） |
 | `q` | なし | 企画名の部分一致（`GET /api/events` と同じ。同じ concern を共有している） |
 
@@ -282,6 +283,10 @@ enum の整数（0:recruiting 1:in_progress 2:completed）がそのままこの�
 イベントと違い注目スコアは使わない。プロジェクトには開催日が無く、
 締切感が存在しないため（`wireframe-signage.html`）。
 
+**`phase` を使うとき（2026-12 追加）：** 並び順はフェーズの番号順。
+`concept`（構想）は**自分が進行役のものだけ**が返る（管理者は全件）。ほかの人の構想は、ないものとして扱う
+（`spec-v2.2.md` §4.1）。仕様は `docs/features/spec-project-phases-Claude.md`。
+
 ### プロジェクトの脱退（2026-09-12 追加）
 
 **脱退は申請制です。** プロジェクトは継続的に成果物を作る活動で、抜けられると owner が
@@ -292,8 +297,10 @@ enum の整数（0:recruiting 1:in_progress 2:completed）がそのままこの�
 |---|---|---|---|
 | `POST` | `/api/projects/:id/withdrawal` | 参加している本人 | 脱退を申請する |
 | `DELETE` | `/api/projects/:id/withdrawal` | 申請した本人 | 申請を取り下げる |
-| `PUT` | `/api/projects/:project_id/withdrawals/:id` | owner / 管理者 | 申請を承認して抜けさせる |
-| `DELETE` | `/api/projects/:project_id/withdrawals/:id` | owner / 管理者 | 申請を却下する |
+| `PUT` | `/api/projects/:project_id/withdrawals/:id` | 進行役・副進行役 / 管理者 | 申請を承認して抜けさせる |
+| `DELETE` | `/api/projects/:project_id/withdrawals/:id` | 進行役・副進行役 / 管理者 | 申請を却下する |
+
+（2026-12：承認・却下できる人に副進行役を足した。`spec-v2.2.md` §4.1）
 
 前の2本は「自分の参加」しか指せないので `:id` を取りません（`/users/me` と同じ考え方）。
 後ろの2本は owner が他人の申請を捌くので、申請のIDを取ります。
@@ -301,8 +308,8 @@ enum の整数（0:recruiting 1:in_progress 2:completed）がそのままこの�
 - 参加していない人が申請すると **404**（参加の有無を隠す）
 - すでに申請中のものをもう一度申請すると **422**
 - owner でも管理者でもない人が承認・却下すると **403**
-- **owner 自身は脱退できません**（**422**）。抜けると持ち主のいない企画が残ります。
-  owner の付け替えは MVP 対象外（co_organizer と同じ）
+- **owner（進行役）自身は脱退できません**（**422**）。抜けると持ち主のいない企画が残ります。
+  抜けたいときは、先に副進行役へ引き継ぐ（下の「進行役の引き継ぎ」。2026-12 追加）
 
 承認は `cancelled_at` に時刻を入れるだけで、**行は消しません**。参加していた事実は残ります。
 抜けたあと同じプロジェクトに参加し直せます（部分ユニークインデックス）。
@@ -340,15 +347,63 @@ enum の整数（0:recruiting 1:in_progress 2:completed）がそのままこの�
 }
 ```
 
+**2026-12 に足すキー**（プロジェクト運営機能の段階1。ログイン中の全員に返す）
+
+| キー | 内容 |
+|---|---|
+| `phase` | `concept` / `recruiting` / `kickoff` / `planning` / `executing` / `done` |
+| `goal` / `ends_on` / `weekly_hours` / `contact_method` / `recruiting_roles` / `task_location` / `retrospective` / `deliverable_url` | フォームの列。未入力は `null` |
+| `recruiting` | 募集中か（真偽値。フェーズ2〜4で `true` なら追加募集） |
+| `recruitment_closed` | `{ "at": "…", "reason": "capacity" }` か `null`。最後に閉じたとき |
+| `completed_at` | 完了にした時刻か `null` |
+| `sub_leader` | `{ id, name }` か `null` |
+| `participants[].role` | `member` / `core` / `sub_leader` |
+| `requirements` | `[{ id, body, priority, position, shelved }]`（`priority` は `must` / `nice_to_have` / `not_this_time`） |
+| `missing` | 今のフェーズを出るのに足りない項目の名前の配列（例 `["sub_leader", "core_members"]`） |
+| `current_user_role` | `owner` / `sub_leader` / `core` / `member` / `null` |
+| `owner_transfer_requested` | 引き継ぎを頼んでいるか。**進行役と副進行役だけ**に返す（ほかの人にはキーごと返さない） |
+
+`status` のキーは、フロントが `phase` に切り替わったら消す。
+
 ### `POST /api/projects` / `PATCH /api/projects/:id` / `DELETE /api/projects/:id`
 
 イベントと同じ形。`status` は `recruiting` / `in_progress` / `completed` の3値。
+
+**2026-12 から：** `POST` は**構想（`phase: concept`）で作る**。必須は `title` だけ。`phase` は受け付けない（下の `PUT /phase` で動かす）。
+`PATCH` で直せるのは `title` / `goal` / `description` / `ends_on` / `weekly_hours` / `contact_method` / `meeting_schedule` / `activity_schedule` / `recruiting_roles` / `capacity` / `task_location` / `retrospective` / `deliverable_url` / タグ。
+直せるのは進行役・副進行役・管理者。`task_location` は段階6まで `circleboard` だけ受け付ける（`github` は 422）。
 
 ### `POST /api/projects/:id/participation` — 参加申請 🔒メンバー
 
 → 201。MVPでは即時承認（`status: approved`、`approved_at` は現在時刻）。
 
-**脱退APIは作らない**（MVP対象外。`rails console` で対応）。
+**2026-12 から：** 承認の列（`status`・`approved_at`）はなくなる。**募集中でないプロジェクトには 422**（「募集していません」）。
+定員に達したら、その参加で募集を閉じる。
+
+### フェーズと運営の操作（2026-12 追加）
+
+仕様は `docs/features/spec-project-phases-Claude.md`、権限は `spec-v2.2.md` §4.1。成功は特に書かない限り**更新後のプロジェクトの詳細（200）**。
+
+| メソッド | パス | 誰が | 本文 | 失敗 |
+|---|---|---|---|---|
+| `PUT` | `/api/projects/:id/phase` | 進行役・副進行役・管理者 | `{ "phase": "kickoff" }` | 隣でないフェーズ・足りない項目は 422（下） |
+| `POST` | `/api/projects/:id/recruitment` | 同上 | なし | フェーズ0・5 は 422 |
+| `DELETE` | `/api/projects/:id/recruitment` | 同上 | なし | 募集していなければ 422 |
+| `PATCH` | `/api/projects/:id/participations/:participation_id` | 同上（`sub_leader` にする・外すのは進行役・管理者だけ） | `{ "role": "core" }` | 副進行役がすでにいれば 422 |
+| `POST` | `/api/projects/:id/owner_transfer` | 進行役 | なし | 副進行役がいなければ 422 |
+| `PUT` | `/api/projects/:id/owner_transfer` | 副進行役 | なし | 頼まれていなければ 422 |
+| `DELETE` | `/api/projects/:id/owner_transfer` | 進行役（取り消す）・副進行役（断る） | なし | 頼まれていなければ 422 |
+| `POST` | `/api/projects/:id/requirements` | 参加中のメンバー・進行役・副進行役・管理者 | `{ "body": "…", "priority": "must" }` | 201 で要件を返す |
+| `PATCH` | `/api/projects/:id/requirements/:requirement_id` | 進行役・副進行役・管理者 | `body` / `priority` / `position` / `shelved` | |
+| `POST` | `/api/projects/:id/duplication` | 進行役・副進行役・管理者 | なし | 201 で新しいプロジェクトの詳細を返す |
+
+フェーズを進めるのに足りないものがあるときは、**エラーの中に `missing` を足して** 422 を返す。
+
+```json
+{ "error": { "code": "unprocessable_entity", "message": "立ち上げを終えるには、次の項目が足りません", "missing": ["sub_leader", "requirements"] } }
+```
+
+構想のプロジェクトに、進行役と管理者以外がどのエンドポイントで触れても **404**。
 
 ---
 
@@ -538,6 +593,18 @@ React と Rails を触っています。",
 - 既読は持たない。**承認か却下をして初めて消える**
 - `user` は退会で `null` になりうる（`ON DELETE SET NULL`）
 - `type` は将来ここに種類が増えたときの分岐点。いまは脱退申請だけ
+
+**2026-12 に足す種類**（段階1。条件は `docs/features/spec-project-phases-Claude.md` §6）
+
+| `type` | 宛先 | `type` 以外のキー |
+|---|---|---|
+| `project_next_step` | 進行役 | `project`、`phase`、`missing` |
+| `project_recruitment_check` | 進行役 | `project`、`recruiting_since` |
+| `project_end_date_passed` | 進行役 | `project`、`ends_on` |
+| `project_owner_transfer` | 副進行役 | `project`、`requested_at`、`owner`（`{ id, name }`） |
+
+- この4種類は**宛先の本人にだけ**返す。管理者に全件を返すのは脱退申請だけ
+- 脱退申請の宛先に副進行役を足す（承認・却下できるようになったため）
 
 ---
 
