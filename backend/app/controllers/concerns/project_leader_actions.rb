@@ -11,7 +11,7 @@ module ProjectLeaderActions
   # 構想はほかの人には「ないもの」なので、visible_to を通して 404 にする(spec-v2.2.md §4.1)
   def set_project
     @project = Project.active.visible_to(current_user)
-                      .includes(active_project_participations: :user)
+                      .includes(:requirements, active_project_participations: :user)
                       .find_by(id: params[:project_id])
     return if @project
 
@@ -28,7 +28,7 @@ module ProjectLeaderActions
   # includes はN+1対策(AGENTS.md §3-3)
   # 複製のように別のプロジェクトを返すときは project と status を渡す
   def render_project(project = @project, status: :ok)
-    project = Project.includes(:tags, :owner, active_project_participations: :user).find(project.id)
+    project = Project.includes(:tags, :owner, :requirements, active_project_participations: :user).find(project.id)
     render json: ProjectSerializer.new(project, current_user: current_user).as_json, status: status
   end
 end

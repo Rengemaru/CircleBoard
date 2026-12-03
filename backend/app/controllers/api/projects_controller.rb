@@ -13,7 +13,7 @@ module Api
     def index
       # includes はN+1対策。1件ずつ関連を引きに行かせない(AGENTS.md §3-3)
       projects = Project.active.visible_to(current_user)
-                        .includes(:tags, :owner, active_project_participations: :user)
+                        .includes(:tags, :owner, :requirements, active_project_participations: :user)
       projects = filter_by_phase_or_status(projects)
       projects = filter_by_tag(projects)
       projects = filter_by_title(projects)
@@ -119,7 +119,7 @@ module Api
 
     def set_project
       @project = Project.active.visible_to(current_user)
-                        .includes(:tags, :owner, active_project_participations: :user)
+                        .includes(:tags, :owner, :requirements, active_project_participations: :user)
                         .find_by(id: params[:id])
       return if @project
 

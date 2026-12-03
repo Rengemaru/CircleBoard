@@ -5,7 +5,7 @@
 #
 # 写すのは「何を作るか」と「どう集まるか」まで。人(参加者・役割)と、
 # そのシーズンにだけ意味があるもの(終わる日・振り返り・成果物・募集の状態)は写さない。
-# 要件(見送りを除く)は、要件のテーブルを足す PR で写すものに加える
+# 要件は見送りを除いて写す。見送りはそのシーズンでやめたもので、次に持ち越す理由がない
 class ProjectDuplication
   COPIED_ATTRIBUTES = %w[
     title goal description weekly_hours contact_method meeting_schedule
@@ -21,6 +21,9 @@ class ProjectDuplication
     copy = @owner.owned_projects.new(@project.attributes.slice(*COPIED_ATTRIBUTES))
     copy.phase = :concept
     copy.tags = @project.tags
+    @project.requirements.reject(&:shelved?).each do |requirement|
+      copy.requirements.build(requirement.attributes.slice("body", "priority", "position"))
+    end
     copy.save!
     copy
   end

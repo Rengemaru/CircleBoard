@@ -33,7 +33,9 @@ class ProjectSerializer
       recruiting: @project.recruitment_open?,
       # 最後に閉じたとき。画面に「定員に達したので閉じました」などと出す
       recruitment_closed: recruitment_closed_json,
-      tags: @project.tags.map { TagSerializer.new(_1).as_json }
+      tags: @project.tags.map { TagSerializer.new(_1).as_json },
+      # 見送りも返す。画面が一覧の下にまとめ、戻せるようにする(spec-project-phases-Claude.md §4)
+      requirements: @project.requirements.map { ProjectRequirementSerializer.new(_1).as_json }
     }
 
     # current_user が nil なら owner と参加者一覧を落とす。

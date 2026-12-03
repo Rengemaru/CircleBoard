@@ -193,6 +193,8 @@ class Project < ApplicationRecord
            class_name: "ProjectParticipation",
            inverse_of: :project,
            dependent: nil
+  # 要件(spec-v2.2.md §2.9)。消すのは DB の ON DELETE CASCADE に任せる
+  has_many :requirements, -> { ordered }, class_name: "ProjectRequirement", inverse_of: :project, dependent: nil
 
   private
 
@@ -210,12 +212,13 @@ class Project < ApplicationRecord
     names.select { public_send(_1).blank? }.map(&:to_s)
   end
 
-  # 要件(見送りでないものが1件以上)は、要件のテーブルを足す PR で加える
+  # 一覧でも呼ばれるので、読み込み済みの関連から Ruby で数える(N+1 を作らない)
   def missing_to_leave_kickoff
     missing = []
     missing << "sub_leader" if sub_leader_participation.nil?
     missing << "core_members" if core_member_count < 2
     missing << "task_location" if task_location.nil?
+    missing << "requirements" if requirements.none? { !_1.shelved? }
     missing
   end
 

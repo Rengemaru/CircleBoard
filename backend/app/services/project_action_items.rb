@@ -30,7 +30,7 @@ class ProjectActionItems
   # includes はN+1対策(AGENTS.md §3-3)。次にやることの判定で参加者を数える
   def owned_projects
     Project.active.where(owner: @user, phase: OPEN_PHASES)
-           .includes(:active_project_participations)
+           .includes(:active_project_participations, :requirements)
            .order(:id)
   end
 

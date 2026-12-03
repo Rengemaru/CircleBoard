@@ -56,7 +56,7 @@ module Api
 
     def project_json
       project = Project.active
-                       .includes(:tags, :owner, active_project_participations: :user)
+                       .includes(:tags, :owner, :requirements, active_project_participations: :user)
                        .find(@project.id)
       ProjectSerializer.new(project, current_user: current_user).as_json
     end
