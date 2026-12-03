@@ -134,9 +134,9 @@ RSpec.describe "GET /api/signage", type: :request do
 
   describe "projects" do
     it "recruiting → in_progress の順で返し、completed は除外する" do
-      in_progress = create(:project, status: :in_progress)
-      completed = create(:project, status: :completed)
-      recruiting = create(:project, status: :recruiting)
+      in_progress = create(:project, phase: :executing)
+      completed = create(:project, phase: :done)
+      recruiting = create(:project, phase: :recruiting)
 
       get_signage
 
@@ -161,7 +161,7 @@ RSpec.describe "GET /api/signage", type: :request do
     end
 
     it "最大6件までしか返さない" do
-      8.times { create(:project, status: :recruiting) }
+      8.times { create(:project, phase: :recruiting) }
 
       get_signage
 

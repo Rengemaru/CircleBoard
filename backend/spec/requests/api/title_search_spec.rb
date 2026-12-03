@@ -150,7 +150,7 @@ RSpec.describe "企画名の部分一致検索", type: :request do
 
     # 既定の絞り込み(終了以外)は効いたまま
     it "終了したプロジェクトは既定では出さない" do
-      create(:project, title: "終わったサイネージ開発", status: :completed)
+      create(:project, title: "終わったサイネージ開発", phase: :done)
 
       get "/api/projects", params: { q: "サイネージ" }
 

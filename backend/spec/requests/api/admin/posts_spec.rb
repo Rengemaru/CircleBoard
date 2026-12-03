@@ -58,7 +58,7 @@ RSpec.describe "企画一覧(全件)", type: :request do
     end
 
     it "終了したプロジェクトも含めて返す" do
-      completed = create(:project, status: :completed)
+      completed = create(:project, phase: :done)
       sign_in(admin)
       get "/api/admin/posts"
 

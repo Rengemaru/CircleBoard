@@ -44,9 +44,9 @@ RSpec.describe "GET /api/admin/dashboard", type: :request do
 
     # 「進行中」は終わっていないもの。募集中もこれから活動するので含める
     it "終了していないプロジェクトを数え、うち募集中を内訳に出す" do
-      create(:project, status: :recruiting)
-      create(:project, status: :in_progress)
-      create(:project, status: :completed)
+      create(:project, phase: :recruiting)
+      create(:project, phase: :executing)
+      create(:project, phase: :done)
 
       get "/api/admin/dashboard"
       stats = response.parsed_body["stats"]
@@ -68,7 +68,7 @@ RSpec.describe "GET /api/admin/dashboard", type: :request do
     end
 
     it "論理削除したプロジェクトは数えない" do
-      create(:project, status: :recruiting, visibility: :trashed)
+      create(:project, phase: :recruiting, visibility: :trashed)
 
       get "/api/admin/dashboard"
 

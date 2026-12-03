@@ -49,8 +49,6 @@ export type ProjectSummary = {
   meeting_schedule: string | null;
   capacity: number | null;
   participants_count: number;
-  // フロントが phase に切り替わったら、サーバーと一緒に消す
-  status: "recruiting" | "in_progress" | "completed";
   phase: ProjectPhase;
   // 今のフェーズを出るのに足りない項目の名前(例 "sub_leader")
   missing: string[];
