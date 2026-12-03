@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>アイデア画面の見比べ（既存の3画面に挟む）</title>
+<style>
+body{margin:0;background:#202326;color:#e8e6e0;font:15px/1.5 "Hiragino Sans","Noto Sans JP",sans-serif}
+#bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px 16px;background:#16181b;border-bottom:1px solid #33373c}
+#bar label{display:flex;align-items:center;gap:6px}
+#bar select,#bar button,#bar input{font:inherit;padding:3px 8px;border-radius:6px;border:1px solid #4a4f56;background:#2a2e33;color:inherit}
+#bar input{width:64px}
+#bar button{cursor:pointer}
+#bar button.go{background:#6b4ce6;border-color:#6b4ce6;color:#fff}
+#status{padding:8px 16px;font-size:14px;color:#b9bec5;min-height:22px}
+#status b{color:#ffd54a;font-weight:700}
+#wrap{position:relative;margin:0 16px 16px;aspect-ratio:16/9;max-height:calc(100vh - 150px);background:#000}
+#wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#idea{visibility:hidden}
+#idea.on{visibility:visible}
+#note{margin:0 16px 24px;font-size:13px;color:#9fa4ab;max-width:1100px}
+#note code{background:#2a2e33;padding:0 4px;border-radius:4px}
+</style></head><body>
+<div id="bar">
+  <label>既存の画面
+    <select id="host">
+      <option value="4">案4 色面カード（プロジェクト・部室の中）</option>
+      <option value="6">案6 部室からの一問（イベント・部室の外）</option>
+      <option value="8">案8 一緒の画面（部室の中）</option>
+      <option value="0">なし（アイデア画面だけ）</option>
+    </select></label>
+  <label>アイデア画面
+    <select id="variant">
+      <option value="01-藤色カード-Claude-GPT-Gemini.html">案1 藤色カード（Codex 寄り）</option>
+      <option value="02-暗いカード-Claude-GPT-Gemini.html">案2 暗いカード（Gemini 寄り）</option>
+    </select></label>
+  <label>挟む間隔 <input id="every" type="number" min="10" step="10"> 秒流した後の切り替えで</label>
+  <label>速さ
+    <select id="speed"><option value="1">等速</option><option value="5" selected>5倍</option><option value="10">10倍</option></select></label>
+  <label>段階
+    <select id="stage"><option value="1">段階1（投稿は部員だけ）</option><option value="2">段階2（匿名投稿を開いた後）</option></select></label>
+  <label>アイデアの数
+    <select id="case"><option value="normal">いつも（上位6件）</option><option value="few">少ない（2件）</option><option value="zero">0件（挟まない）</option></select></label>
+  <button id="now" class="go">次の切り替えで挟む</button>
+  <button id="reload">最初から</button>
+</div>
+<div id="status"></div>
+<div id="wrap"><iframe id="hostf" title="既存の画面"></iframe><iframe id="idea" title="アイデア画面"></iframe></div>
+<p id="note">
+  既存の画面を「挟む間隔」の秒数以上流したあと、既存の画面が次のページ（案8は次のこま、案6は次のイベント）に切り替わる瞬間に、アイデア画面を1回（3件なら20秒、1〜2件なら15秒）挟みます。挟んでいる間、既存の画面は止まり、終わると続きから流れます。
+  間隔の既定は3者の合意（部室の外＝案6は60秒、部室の中＝案4・案8は90秒）。地の色は、案6に挟むときは紙の地（<code>?theme=out</code>）、案4・案8は暗い地（<code>?theme=in</code>）。
+  各画面は単独でも開けます：<code>01-藤色カード-Claude-GPT-Gemini.html?theme=out&amp;stage=2&amp;case=few</code> のように指定。←→で組を送り、スペースで一時停止。<br>
+  このページはローカルのサーバーで開いてください（例：<code>docs/report</code> で <code>python3 -m http.server</code> を動かし、<code>http://localhost:8000/2026-12-01-アイデア画面サイネージ-Claude-GPT-Gemini/index-見比べ-Claude.html</code>）。ファイルを直接開くと、ブラウザによっては既存の画面の切り替えを読み取れないので、時間だけで挟みます（その間も既存の画面は裏で進みます）。
+</p>
+<script>
+const HOSTS = {
+  4: "../2026-11-29-サイネージ議論-Claude-GPT/04-色面カード-Claude.html",
+  6: "../2026-11-29-サイネージ議論-Claude-GPT/06-部室からの一問-イベント-Claude.html",
+  8: "../2026-11-29-サイネージ議論-Claude-GPT/08-一緒の画面-Gemini寄り-Claude-GPT-Gemini.html",
+};
+const DEFAULT_EVERY = { 4: 90, 6: 60, 8: 90, 0: 0 };
+const $ = id => document.getElementById(id);
+const st = { mode: "host", hostSec: 0, sig: null, ideaEnds: 0, last: 0, timeHost: 0, timeIdea: 0, inserts: 0, force: false, linked: true };
+
+function call(frame, code) {
+  try { return frame.contentWindow.eval(code); } catch (e) { return undefined; }
+}
+
+function load() {
+  const host = $("host").value, speed = Number($("speed").value);
+  const theme = host === "6" ? "out" : "in";
+  if (!$("every").dataset.touched) $("every").value = DEFAULT_EVERY[host] || 60;
+  $("hostf").src = host === "0" ? "about:blank" : `${HOSTS[host]}?speed=${speed}`;
+  $("idea").src = `${$("variant").value}?embed=${host === "0" ? 0 : 1}&theme=${theme}&speed=${speed}&stage=${$("stage").value}&case=${$("case").value}`;
+  $("idea").classList.toggle("on", host === "0");
+  Object.assign(st, { mode: "host", hostSec: 0, sig: null, ideaEnds: 0, last: Date.now(), timeHost: 0, timeIdea: 0, inserts: 0, force: false, linked: true });
+}
+
+function loop() {
+  const now = Date.now(), dt = (now - st.last) / 1000, speed = Number($("speed").value);
+  st.last = now;
+  const host = $("host").value;
+  if (host === "0") { $("status").textContent = "アイデア画面だけを流しています（20秒ごとに次の組）"; return; }
+  const hf = $("hostf"), idf = $("idea");
+  if (st.mode === "host") {
+    st.hostSec += dt * speed; st.timeHost += dt * speed;
+    const sig = call(hf, "engine.index + ':' + engine.cycle");
+    if (sig === undefined) st.linked = false;
+    const switched = st.linked ? (st.sig !== null && sig !== st.sig) : false;
+    if (sig !== undefined) st.sig = sig;
+    const every = Number($("every").value) || 60;
+    const due = st.force || st.hostSec >= every;
+    const groups = call(idf, "engine.groups.length");
+    // 切り替えを読み取れないとき（ファイルを直接開いたとき）は、時間だけで挟む
+    if (due && (switched || (!st.linked && st.hostSec >= every))) {
+      if (groups === 0) { st.hostSec = 0; st.force = false; st.skipped = true; }
+      else {
+        call(hf, "if (!engine.held) togglePause()");
+        idf.contentWindow.postMessage("show", "*");
+        idf.classList.add("on");
+        st.mode = "idea"; st.inserts++; st.force = false; st.skipped = false;
+        st.ideaEnds = 0;
+      }
+    }
+  } else {
+    st.timeIdea += dt * speed;
+    if (!st.ideaEnds) { const t = call(idf, "engine.total"); st.ideaEnds = now + (t || 20000 / speed); }
+    if (now >= st.ideaEnds) {
+      idf.classList.remove("on");
+      // 止めていた既存の画面を、いまのページの頭から流し直す（入ってくる動きも出る）
+      call(hf, "if (engine.held) togglePause(); show(engine.index)");
+      st.mode = "host"; st.hostSec = 0;
+      st.sig = call(hf, "engine.index + ':' + engine.cycle") ?? st.sig;
+    }
+  }
+  const share = st.timeHost + st.timeIdea ? Math.round(st.timeIdea / (st.timeHost + st.timeIdea) * 100) : 0;
+  const every = Number($("every").value) || 60;
+  $("status").innerHTML = (st.mode === "idea" ? "<b>アイデア画面を挟んでいます</b>" :
+      `既存の画面 ${Math.floor(st.hostSec)}秒／${every}秒` + (st.hostSec >= every || st.force ? "　<b>次の切り替えでアイデア画面</b>" : ""))
+    + `　｜　挟んだ回数 ${st.inserts}　｜　アイデア画面の割合 ${share}%（ここまでの実時間換算）`
+    + (st.skipped ? "　｜　アイデアが0件なので挟みませんでした" : "")
+    + (st.linked ? "" : "　｜　既存の画面の切り替えを読み取れないので、時間だけで挟んでいます");
+}
+
+for (const id of ["host", "variant", "speed", "stage", "case"]) $(id).addEventListener("change", () => { if (id === "host") delete $("every").dataset.touched; load(); });
+$("every").addEventListener("input", () => { $("every").dataset.touched = "1"; });
+$("now").addEventListener("click", () => { st.force = true; });
+$("reload").addEventListener("click", load);
+load();
+setInterval(loop, 100);
+</script>
+</body></html>

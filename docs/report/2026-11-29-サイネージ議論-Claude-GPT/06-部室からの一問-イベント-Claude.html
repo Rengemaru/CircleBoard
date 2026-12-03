@@ -2,55 +2,60 @@
 <html lang="ja"><head><meta charset="utf-8"><title>案6 部室からの一問（イベント）</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden}
-#stage{position:fixed;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;background:#f2edda;color:#252820;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;font-feature-settings:"palt"}
+/* 文字の決まり（部員のフィードバック 2026-12-02 を受けて直した）
+   - 書体はゴシック1つ。大きさは3段（L 88px・M 56px・S 34px）、太さは2つ（700・500）だけ
+   - 大きい字ほど色を薄くする。L 4.9:1 → M 9.0:1 → S 12.8:1（地とのコントラスト）。
+     大きい字は大きさだけで十分目立つので、濃さを落として小さい字にも目が届くようにする。黒い面に明るい大きな字（チカチカの元）は使わない
+   - 一番伝えたい「問いかけ」の右と下に余白を集める（何もないところに目が行き、そのそばのものが読まれる）
+   - 強い色（橙）は「あと◯日」と「おすすめ」の2か所だけ */
+#stage{--paper:#f2edda;--ink:#252820;--ink-m:#3d4037;--ink-l:#5f6157;--accent:#a8471f;--line:#d9d2ba;--bubble:#e9e2ca;--card:#fffdf7;--figure:#8a8b80;
+  position:fixed;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;background:var(--paper);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;font-feature-settings:"palt";font-weight:700}
 #burn{position:absolute;inset:0;transition:transform 1.5s,filter 1.5s}
 .qr-img{display:block;image-rendering:pixelated}
-/* Codex 案08 の紙の地・墨の吹き出し・明朝の問いを引き継ぐ */
-header{position:absolute;left:64px;right:64px;top:44px;height:64px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #252820;font-size:34px;font-weight:800;letter-spacing:.05em}
-header small{font:800 26px/1 monospace;letter-spacing:.14em}
-footer{position:absolute;left:64px;right:64px;bottom:30px;height:44px;display:flex;align-items:center;justify-content:space-between;font-size:30px;font-weight:700}
+/* 上下の帯は S・500・薄い色。中身より目立たせない */
+header{position:absolute;left:64px;right:64px;top:44px;height:64px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--line);font-size:34px;font-weight:500;color:var(--ink-l)}
+header .pin{font-weight:700;color:var(--accent)}
+footer{position:absolute;left:64px;right:64px;bottom:30px;height:44px;display:flex;align-items:center;justify-content:space-between;font-size:34px;font-weight:500;color:var(--ink-l)}
 .markers{display:flex;gap:10px}
-.markers i{height:10px;width:46px;background:#252820;opacity:.22}
-.markers i.on{opacity:1}
-#left{visibility:hidden;font-size:38px;font-weight:900}
+.markers i{height:8px;width:46px;background:var(--ink);opacity:.15}
+.markers i.on{opacity:.6}
+#left{visibility:hidden}
 #left.on{visibility:visible}
-#page{position:absolute;left:64px;right:64px;top:136px;bottom:96px;display:grid;grid-template-columns:1fr 600px;gap:56px}
+#page{position:absolute;left:64px;right:64px;top:136px;bottom:96px;display:grid;grid-template-columns:1fr 520px;gap:80px}
 .copy{min-width:0;display:flex;flex-direction:column}
-.ask{position:relative;align-self:flex-start;max-width:100%;box-sizing:border-box;padding:40px 52px 46px;background:#252820;color:#f2edda;border-radius:72px 72px 72px 0;
-  font:900 92px/1.22 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:-.04em;word-break:auto-phrase;line-break:strict}
-.ask.long{font-size:76px}
-.ask:after{content:"";position:absolute;left:0;bottom:-46px;border:24px solid transparent;border-left-color:#252820;border-top-color:#252820}
-.ask small{display:block;margin-top:10px;font:700 26px/1.2 "Hiragino Sans",sans-serif;letter-spacing:0;opacity:.6}
+/* L：問いかけ。画面で一番大きいので、一番薄い色。吹き出しは地より少し濃い面だけで作る */
+.ask{position:relative;align-self:flex-start;max-width:1000px;box-sizing:border-box;margin-top:24px;padding:36px 52px 42px;background:var(--bubble);color:var(--ink-l);border-radius:64px 64px 64px 0;
+  font-size:88px;line-height:1.25;letter-spacing:-.02em;word-break:auto-phrase;line-break:strict}
+/* 長い一言は幅を広げて2行に収める（大きさの段を増やさない） */
+.ask.long{max-width:none}
+.ask:after{content:"";position:absolute;left:0;bottom:-44px;border:22px solid transparent;border-left-color:var(--bubble);border-top-color:var(--bubble)}
 .pop{animation:pop .5s cubic-bezier(.2,.8,.2,1) both}
 @keyframes pop{from{transform:translateY(24px) scale(.97);opacity:0}to{transform:none;opacity:1}}
-/* 吹き出しへの答え＝イベント */
-.ans{margin-top:58px;display:flex;flex-direction:column;gap:8px}
-.when{display:flex;align-items:baseline;gap:22px;font-weight:900}
-.when b{font-size:64px;color:#ed6945}
-.when span{font-size:52px}
-h1{margin:6px 0 0;font:900 92px/1.2 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:-.04em;word-break:auto-phrase;line-break:strict;max-height:221px;overflow:hidden}
-.foot{margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
-.meta{display:flex;flex-direction:column;gap:12px}
-.tags{display:flex;gap:18px;font-size:38px;font-weight:700}
-.tags span::before{content:"#";opacity:.55}
-.seat{font-size:44px;font-weight:900}
-.pin{display:inline-block;font-size:34px;font-weight:900;padding:2px 18px;background:#ed6945;color:#fff;align-self:flex-start}
-.qr{display:flex;align-items:center;gap:20px;font-size:30px;font-weight:800}
+/* 問いかけへの答え＝イベント。答えと QR を1つのかたまりにして下に寄せ、問いかけの下に余白をまとめる */
+.foot{margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:40px}
+.ans{min-width:0;display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:56px;line-height:1.25;color:var(--ink-m);letter-spacing:-.01em;word-break:auto-phrase;line-break:strict;max-height:140px;overflow:hidden}
+.when{font-size:34px;line-height:1.3}
+.when b{color:var(--accent)}
+.meta{margin-top:18px;display:flex;flex-direction:column;gap:10px;font-size:34px;line-height:1.3}
+.tags{display:flex;gap:18px;font-weight:500}
+.tags span::before{content:"#"}
+.qr{display:flex;align-items:center;gap:20px;font-size:34px}
 .qr .qr-img{width:222px;height:222px}
-/* 右：チラシ（あれば）。無ければ大きな日付 */
+/* 右：チラシ（あれば）。無ければ日付の札 */
 .side{display:flex;align-items:center;justify-content:center;min-height:0}
-.flyer{width:540px;height:764px;transform:rotate(1.6deg);box-shadow:10px 14px 0 rgba(37,40,32,.18);position:relative;background:#fff}
+.flyer{width:500px;height:707px;transform:rotate(1.6deg);box-shadow:8px 10px 0 rgba(37,40,32,.10);position:relative;background:#fff}
 .flyer svg{display:block;width:100%;height:100%}
 .flyer:before{content:"";position:absolute;left:50%;top:-22px;width:150px;height:44px;margin-left:-75px;background:rgba(255,237,168,.85);transform:rotate(-3deg);z-index:2}
-.cal{width:520px;height:700px;background:#fff;border:6px solid #252820;display:flex;flex-direction:column;align-items:center;box-shadow:10px 14px 0 rgba(37,40,32,.18)}
-.cal .m{width:100%;height:120px;background:#252820;color:#f2edda;display:grid;place-items:center;font-size:60px;font-weight:900}
-.cal .d{font-size:300px;font-weight:900;line-height:1;margin-top:60px;letter-spacing:-.04em}
-.cal .w{font-size:88px;font-weight:900}
-.cal .t{margin-top:auto;margin-bottom:40px;font-size:60px;font-weight:900}
-.cal.today .m{background:#ed6945}
+/* 札の日付は絵として大きく出す（段の外）。一番大きいので一番薄い色（3.4:1） */
+.cal{width:480px;height:640px;box-sizing:border-box;background:var(--card);border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:8px 10px 0 rgba(37,40,32,.10)}
+.cal .m,.cal .w{font-size:56px;color:var(--ink-m)}
+.cal .d{font-size:240px;line-height:1;color:var(--figure);letter-spacing:-.04em}
+.cal .t{margin-top:28px;font-size:34px}
+.cal.today .m{color:var(--accent)}
 </style></head><body>
 <div id="stage"><div id="burn">
-  <header><span>CircleBoard　／　部室からの一問</span><small>EVENT</small></header>
+  <header><span>CircleBoard　／　部室からの一問</span><span id="hright"></span></header>
   <section id="page"></section>
   <footer><div class="markers" id="markers"></div><span id="left"></span></footer>
 </div></div>
@@ -377,19 +382,20 @@ const VARIANT = {
       : `<div class="cal pop ${d === 0 ? "today" : ""}"><div class="m">${d === 0 ? "今日" : `${t.getUTCMonth() + 1}月`}</div><div class="d">${t.getUTCDate()}</div><div class="w">${WEEKDAY[t.getUTCDay()]}曜</div><div class="t">${hourText(e)}〜</div></div>`;
     document.getElementById("page").innerHTML = `
       <div class="copy">
-        ${e.pinned ? '<span class="pin">おすすめ</span>' : ""}
-        <div class="ask pop ${q.text.length > 14 ? "long" : ""}" style="${e.pinned ? "margin-top:18px" : ""}">${q.text}</div>
-        <div class="ans">
-          <div class="when"><b>${whenText(e)}</b><span>${dateText(e)}${hourText(e)}・${e.location}</span></div>
-          <h1>${e.title}</h1>
-        </div>
+        <div class="ask pop ${q.text.length > 20 ? "long" : ""}">${q.text}</div>
         <div class="foot">
-          <div class="meta"><div class="tags">${e.tags.map(x => `<span>${x}</span>`).join("")}</div>
-            ${seats !== null ? `<div class="seat">定員${e.capacity}人・あと${seats}席</div>` : `<div class="seat">定員なし</div>`}</div>
+          <div class="ans">
+            <h1>${e.title}</h1>
+            <div class="when"><b>${whenText(e)}</b>　${dateText(e)}${hourText(e)}・${e.location}</div>
+            <div class="meta">${e.tags.length ? `<div class="tags">${e.tags.map(x => `<span>${x}</span>`).join("")}</div>` : ""}
+              <div>${seats !== null ? `定員${e.capacity}人・あと${seats}席` : "定員なし"}</div></div>
+          </div>
           <div class="qr">${qrImg({ id: e.id, title: e.title }, 222)}<span>くわしく</span></div>
         </div>
       </div>
       <div class="side">${side}</div>`;
+    // ピン留めは、上の帯の右に小さく出す（色の付いた札にすると強調が1つ増えるため）
+    document.getElementById("hright").innerHTML = e.pinned ? '<span class="pin">おすすめ</span>' : "";
     document.getElementById("markers").innerHTML = items.map((_, i) => `<i class="${i === index ? "on" : ""}"></i>`).join("");
   },
   tick(left, total, e, held) {
