@@ -27,7 +27,7 @@ module Api
     private
 
     def set_project
-      @project = Project.active.find_by(id: params[:project_id])
+      @project = Project.active.visible_to(current_user).find_by(id: params[:project_id])
       return if @project
 
       render_error(:not_found, "プロジェクトが見つかりません")
