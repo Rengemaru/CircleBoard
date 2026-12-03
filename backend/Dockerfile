@@ -6,7 +6,7 @@
 # 残さないためにステージを2つに分けている。
 
 # --- Stage 1: gem をビルドする ---
-FROM ruby:3.3-slim AS builder
+FROM ruby:3.4-slim AS builder
 
 # build-essential と libpq-dev は pg gem のネイティブ拡張をビルドするのに要る。
 # 実行時には要らないので、このステージに閉じ込める
@@ -36,7 +36,7 @@ COPY . .
 RUN bundle exec bootsnap precompile app/ lib/
 
 # --- Stage 2: 実行イメージ ---
-FROM ruby:3.3-slim AS runtime
+FROM ruby:3.4-slim AS runtime
 
 # libpq5 は pg gem が実行時に使う共有ライブラリ。開発用に入れている
 # build-essential / libpq-dev / postgresql-client はここには入れない。

@@ -1,5 +1,5 @@
 # 開発用イメージ。本番用は Phase 5 (D-3) で別途マルチステージで作る。
-FROM ruby:3.3-slim
+FROM ruby:3.4-slim
 
 # build-essential/libpq-dev: pg gem のネイティブ拡張ビルドに必要
 # postgresql-client: rails db:* と psql での確認に必要

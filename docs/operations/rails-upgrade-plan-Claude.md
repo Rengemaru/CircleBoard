@@ -48,8 +48,8 @@ Rails に依存する gem だけを見る。gemspec の依存は rubygems.org �
 
 | 場所 | 今の中身 | どの Phase で変えるか |
 |---|---|---|
-| `.ruby-version`（ルート） | `ruby-3.3.12` | Phase 1（#336） |
-| `backend/.ruby-version` | `ruby-3.3.12`。CI の `ruby/setup-ruby` は `working-directory: backend` なのでこちらを読む | Phase 1 |
+| `backend/.ruby-version` | `ruby-3.3.12`。CI の `ruby/setup-ruby` は `working-directory: backend` なのでこちらを読む。ルートに `.ruby-version` はない | Phase 1（#336） |
+| `.github/workflows/ci.yml` | `ruby/setup-ruby@v1.321.0`。この版は Ruby 3.4.10 までしか入れられない | Phase 1。3.4.13 を知っている版（v1.342.0 以降）に上げる |
 | `backend/Dockerfile.dev` | `FROM ruby:3.3-slim` | Phase 1 |
 | `backend/Dockerfile`（本番） | `builder` と `runtime` の2か所が `FROM ruby:3.3-slim` | Phase 1。**2か所とも変える**（片方だけだと、ビルドした gem のネイティブ拡張が実行時の Ruby と合わない） |
 | `backend/config/schedule.rb` | コメントに「実行イメージは ruby:3.3-slim」 | Phase 1 でコメントを直す |
