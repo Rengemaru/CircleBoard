@@ -38,6 +38,36 @@ class Project < ApplicationRecord
     end
   end
 
+  # 募集(spec-project-phases-Claude.md §2)。30日・7日は仮の数字(決定事項 §4.3)。
+  # 30日たったら進行役に「まだ募集しますか？」と聞き、そこから7日答えがなければ
+  # 募集していないとみなす。列は書き換えない(日次のバッチを足さずに済むように。
+  # 理由は spec-v2.2.md §2.3)
+  RECRUITMENT_CHECK_AFTER = 30.days
+  RECRUITMENT_ANSWER_GRACE = 7.days
+  RECRUITMENT_EXPIRES_AFTER = RECRUITMENT_CHECK_AFTER + RECRUITMENT_ANSWER_GRACE
+
+  # 募集を始め直せるフェーズ。構想は下書きで、完了は終わっている
+  RECRUITABLE_PHASES = %w[recruiting kickoff planning executing].freeze
+
+  # status の enum が recruiting? を持っているので、名前を分ける
+  def recruitment_open?
+    recruiting_since.present? && recruiting_since > RECRUITMENT_EXPIRES_AFTER.ago
+  end
+
+  # 始める・続ける・追加募集のどれも同じ(30日をここから数え直す)
+  def open_recruitment
+    self.recruiting_since = Time.current
+  end
+
+  # 保存はしない。フェーズの移動など、ほかの変更と一緒に保存するため
+  def close_recruitment(reason)
+    return if recruiting_since.nil?
+
+    self.recruiting_since = nil
+    self.recruitment_closed_at = Time.current
+    self.recruitment_close_reason = reason
+  end
+
   def sub_leader_participation
     active_project_participations.find(&:role_sub_leader?)
   end
