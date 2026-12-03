@@ -18,30 +18,38 @@ import { fetchProjects } from "../api/projects";
 import { fetchTags } from "../api/tags";
 import { useCurrentUser } from "../hooks/useCurrentUser";
 import type { Tag } from "../types/event";
-import type { ProjectSummary } from "../types/project";
+import type { ProjectPhase, ProjectSummary } from "../types/project";
 
 // プロジェクト一覧(wireframes/wireframe-member.html ④)。要ログイン。
 //
-// 進行中も一覧に表示する。途中参加できる設計のため。
-// 並び順は 募集中 → 進行中。終了は非表示（サーバー側で絞っている）。
-type StatusFilter = "all" | "recruiting" | "in_progress";
+// 既定は募集〜実行（構想と完了は出ない。サーバー側で絞っている）。
+// 並び順はフェーズの番号順。
+//
+// 絞り込みはフェーズを3つにまとめる。立ち上げと計画はどちらも
+// 「メンバーが決まって準備している」状態で、見る人にとって分ける意味が薄い
+// (サイネージの「準備中」と同じまとめ方。決定事項 §12.1)
+type PhaseFilter = "all" | "recruiting" | "preparing" | "executing";
 
-const STATUS_LABEL: Record<StatusFilter, string> = {
-  all: "すべて",
-  recruiting: "募集中",
-  in_progress: "進行中",
+const PHASE_FILTER: Record<PhaseFilter, { label: string; phases: ProjectPhase[] }> = {
+  all: { label: "すべて", phases: [] },
+  recruiting: { label: "募集中", phases: ["recruiting"] },
+  preparing: { label: "立ち上げ・計画", phases: ["kickoff", "planning"] },
+  executing: { label: "実行中", phases: ["executing"] },
 };
+
+function parsePhaseFilter(value: string | null): PhaseFilter {
+  return value === "recruiting" || value === "preparing" || value === "executing" ? value : "all";
+}
 
 export function ProjectsPage() {
   const session = useCurrentUser();
   const { user, loading, failed } = session;
 
-  // 絞り込みは ?status= と ?tag_ids= で行い、URLで共有できる状態にする
-  // （画面④の注記）。画面の中に状態を持たず、URLを唯一の状態にしている
+  // 絞り込みは ?phase= と ?tag_ids= で行い、URLで共有できる状態にする
+  // （画面④の注記）。画面の中に状態を持たず、URLを唯一の状態にしている。
+  // ?phase= の値は絞り込みのボタンの名前で、サーバーに送るフェーズとは別
   const [searchParams, setSearchParams] = useSearchParams();
-  const statusParam = searchParams.get("status");
-  const status: StatusFilter =
-    statusParam === "recruiting" || statusParam === "in_progress" ? statusParam : "all";
+  const phaseFilter = parsePhaseFilter(searchParams.get("phase"));
   // useMemo で参照を安定させる。毎レンダリングで新しい配列を作ると、
   // useEffect の依存として使えない
   const selectedTagIds = useMemo(() => parseTagIds(searchParams.get("tag_ids")), [searchParams]);
@@ -71,7 +79,7 @@ export function ProjectsPage() {
     let cancelled = false;
 
     fetchProjects({
-      status: status === "all" ? undefined : status,
+      phase: PHASE_FILTER[phaseFilter].phases,
       tagIds: selectedTagIds,
       q: query,
     })
@@ -89,20 +97,20 @@ export function ProjectsPage() {
     return () => {
       cancelled = true;
     };
-  }, [loading, user, status, selectedTagIds, query]);
+  }, [loading, user, phaseFilter, selectedTagIds, query]);
 
   // 絞り込みは片方を変えても、もう片方を保つ
   function updateParams(
-    next: { status?: StatusFilter; tagIds?: number[]; q?: string },
+    next: { phase?: PhaseFilter; tagIds?: number[]; q?: string },
     replace = false,
   ) {
     const params = new URLSearchParams(searchParams);
-    const nextStatus = next.status ?? status;
+    const nextPhase = next.phase ?? phaseFilter;
     const nextTagIds = next.tagIds ?? selectedTagIds;
     const nextQuery = next.q ?? query;
 
-    if (nextStatus === "all") params.delete("status");
-    else params.set("status", nextStatus);
+    if (nextPhase === "all") params.delete("phase");
+    else params.set("phase", nextPhase);
 
     // 選択が0件のときは絞り込まない（＝全件）。URLからもキーごと消す
     if (nextTagIds.length === 0) params.delete("tag_ids");
@@ -159,7 +167,7 @@ export function ProjectsPage() {
           <Stack gap="XXS">
             <PageHeading title="プロジェクト" />
             <Text size="S" color="TEXT_GREY" leading="TIGHT">
-              継続的に成果物を作る企画です。途中からでも参加できます
+              継続的に成果物を作る企画です。メンバーを募集しているものに参加できます
             </Text>
           </Stack>
           <AnchorButton elementAs={Link} to="/create?kind=project" variant="primary">
@@ -177,13 +185,13 @@ export function ProjectsPage() {
           </FilterRow>
 
           <FilterRow label="状態">
-            {(Object.keys(STATUS_LABEL) as StatusFilter[]).map((key) => (
+            {(Object.keys(PHASE_FILTER) as PhaseFilter[]).map((key) => (
               <FilterButton
                 key={key}
-                active={status === key}
-                onClick={() => updateParams({ status: key })}
+                active={phaseFilter === key}
+                onClick={() => updateParams({ phase: key })}
               >
-                {STATUS_LABEL[key]}
+                {PHASE_FILTER[key].label}
               </FilterButton>
             ))}
           </FilterRow>
@@ -214,7 +222,7 @@ export function ProjectsPage() {
             <EmptyRow>
               {/* 一覧は募集中と進行中の両方を出す。「募集中はありません」だと、
                   進行中があるのに隠れていると誤読される(Issue #53) */}
-              {status === "all" && selectedTagIds.length === 0 && query === ""
+              {phaseFilter === "all" && selectedTagIds.length === 0 && query === ""
                 ? "参加できるプロジェクトはありません。"
                 : "条件に合うプロジェクトはありません。条件を変えて試してください。"}
             </EmptyRow>

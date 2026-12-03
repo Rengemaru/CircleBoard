@@ -33,14 +33,12 @@ export async function fetchProjects(
   // q は企画名の部分一致。空文字は「絞り込まない」
   // phase はカンマ区切りで送る。構想(concept)は自分が進行役のものだけが返る
   options: {
-    status?: "recruiting" | "in_progress";
     phase?: ProjectPhase[];
     tagIds?: number[];
     q?: string;
   } = {},
 ): Promise<ProjectSummary[]> {
   const params = new URLSearchParams();
-  if (options.status !== undefined) params.set("status", options.status);
   if (options.phase !== undefined && options.phase.length > 0) {
     params.set("phase", options.phase.join(","));
   }
