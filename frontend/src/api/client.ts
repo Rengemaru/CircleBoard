@@ -21,11 +21,14 @@ const BASE_URL =
 export class ApiError extends Error {
   // コンストラクタの引数プロパティ記法は erasableSyntaxOnly が禁じているため使わない
   readonly status: number;
+  // フェーズを進めるのに足りない項目(docs/api-spec.md §3 の 422)。ほかのエラーでは空
+  readonly missing: string[];
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, missing: string[] = []) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.missing = missing;
   }
 }
 
@@ -51,11 +54,13 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   if (!response.ok) {
     // エラーの形は docs/api-spec.md の { error: { code, message } } に従う。
     // ただしサーバーが落ちている場合など JSON が返らないこともあるため、失敗を許容する。
-    const message = await response
-      .json()
-      .then((body: unknown) => extractErrorMessage(body))
-      .catch(() => null);
-    throw new ApiError(response.status, message ?? `API request failed: ${response.status}`);
+    const body: unknown = await response.json().catch(() => null);
+    const message = extractErrorMessage(body);
+    throw new ApiError(
+      response.status,
+      message ?? `API request failed: ${response.status}`,
+      extractMissing(body),
+    );
   }
 
   // 204 No Content はボディが無いので json() が失敗する
@@ -63,6 +68,16 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     return undefined as T;
   }
   return (await response.json()) as T;
+}
+
+function extractMissing(body: unknown): string[] {
+  if (typeof body !== "object" || body === null || !("error" in body)) return [];
+  const error = (body as { error: unknown }).error;
+  if (typeof error !== "object" || error === null || !("missing" in error)) return [];
+  const missing = (error as { missing: unknown }).missing;
+  return Array.isArray(missing)
+    ? missing.filter((item): item is string => typeof item === "string")
+    : [];
 }
 
 function extractErrorMessage(body: unknown): string | null {
