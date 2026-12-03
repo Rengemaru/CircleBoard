@@ -470,6 +470,29 @@ DBで表せるものはDBに寄せていますが、「1人5件まで」は素�
 
 ---
 
+### 2.9 project_requirements **2026-12 追加**
+
+プロジェクトの要件（「〜できる」の1行）。立ち上げフェーズを出るときに、見送りでないものが1件以上要る。
+
+| カラム | 型 | 制約 |
+|---|---|---|
+| id | bigint | PK |
+| project_id | bigint | FK projects, NOT NULL, ON DELETE CASCADE |
+| body | string | NOT NULL（80字まで。「〜できる」の1行） |
+| priority | integer | NOT NULL, default: 0（0:must / 1:nice_to_have / 2:not_this_time） |
+| position | integer | NOT NULL, default: 0（並び順） |
+| shelved_at | datetime | NULL可（null = 見送りにしていない） |
+| created_by_id | bigint | FK users, NULL可, ON DELETE SET NULL |
+| created_at / updated_at | datetime | NOT NULL |
+
+- **段階1は1行のリストと優先度だけ。** 画面ごと・コアループから書き出す案内（決定事項 §6.1・§6.2）は段階3で足す
+- **見送りは消さずに `shelved_at` を入れる。** 振り返りで「計画時5個 → 7個」と見せるため（決定事項 §6.3）
+- 「今回はやらない」（`not_this_time`）と見送り（`shelved_at`）は別の軸。前者は「やらないこと」の一覧として書くもので、
+  後者は書いたあとにやめたもの
+- プロジェクトを物理削除することはない（論理削除）ので CASCADE で困らない
+
+---
+
 ## 3. 注目スコア（確定版）
 
 ### 3.1 計算式
