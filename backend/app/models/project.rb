@@ -22,6 +22,32 @@ class Project < ApplicationRecord
     capacity.present? && active_project_participations.size >= capacity
   end
 
+  # 今のフェーズを出る(次へ進む)のに足りない項目の名前
+  # (spec-project-phases-Claude.md §1)。画面の「次にやること」、要対応、
+  # PUT /phase の 422 の missing で同じものを使う。
+  #
+  # 構想を出るときは、募集フォームの必須(週の時間・連絡手段)もここで求める。
+  # 週の時間も連絡手段もない募集は、出しても意味がないため(同 §1)
+  def missing_to_advance
+    case phase
+    when "concept" then blank_attributes(:title, :goal, :ends_on, :weekly_hours, :contact_method)
+    when "recruiting" then active_project_participations.empty? ? [ "participants" ] : []
+    when "kickoff" then missing_to_leave_kickoff
+    when "executing" then blank_attributes(:retrospective)
+    else []
+    end
+  end
+
+  def sub_leader_participation
+    active_project_participations.find(&:role_sub_leader?)
+  end
+
+  # 立ち上げの条件「コアメンバーが自分を含めて2人以上」に使う数。
+  # 進行役(参加の行を持たない)を1人として足し、副進行役もコアとして数える
+  def core_member_count
+    1 + active_project_participations.count { _1.role_core? || _1.role_sub_leader? }
+  end
+
   # presence は DB の NOT NULL 制約に対応させる(spec-v2.2.md §2.3)。
   # capacity は NULL可なので付けない。
   #
@@ -128,6 +154,19 @@ class Project < ApplicationRecord
            dependent: nil
 
   private
+
+  def blank_attributes(*names)
+    names.select { public_send(_1).blank? }.map(&:to_s)
+  end
+
+  # 要件(見送りでないものが1件以上)は、要件のテーブルを足す PR で加える
+  def missing_to_leave_kickoff
+    missing = []
+    missing << "sub_leader" if sub_leader_participation.nil?
+    missing << "core_members" if core_member_count < 2
+    missing << "task_location" if task_location.nil?
+    missing
+  end
 
   # 移行のマイグレーションと同じ対応(recruiting → 募集、in_progress → 実行、
   # completed → 完了)。募集に入るときは、募集の30日をここから数える

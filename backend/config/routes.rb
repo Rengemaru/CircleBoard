@@ -16,6 +16,8 @@ Rails.application.routes.draw do
       # 承認と却下は owner が他人の申請を捌くので、申請のIDを取る
       resource :withdrawal, only: [ :create, :destroy ], controller: "project_withdrawals"
       resources :withdrawals, only: [ :update, :destroy ], controller: "project_withdrawal_reviews"
+      # フェーズは1つ進める・1つ戻すだけ(docs/api-spec.md §3「フェーズと運営の操作」)
+      resource :phase, only: [ :update ], controller: "project_phases"
     end
     resources :tags, only: [ :index ]
 
