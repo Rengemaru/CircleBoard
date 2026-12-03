@@ -49,8 +49,10 @@ class ProjectSerializer
       current_user_joined: current_user_joined?,
       # 自分が脱退を申請しているか。画面が「申請する」と「取り下げる」を
       # 出し分けるのに要る
-      current_user_withdrawal_requested: current_user_withdrawal_requested?
-    ).merge(withdrawal_requests_json)
+      current_user_withdrawal_requested: current_user_withdrawal_requested?,
+      sub_leader: sub_leader_json,
+      current_user_role: current_user_role
+    ).merge(withdrawal_requests_json).merge(owner_transfer_json)
   end
 
   private
@@ -80,18 +82,28 @@ class ProjectSerializer
 
   def signed_in? = @current_user.present?
 
-  # 捌けるのは owner 本人と管理者だけなので、それ以外には**キーごと返さない**。
+  # 捌けるのは進行役・副進行役・管理者だけなので、それ以外には**キーごと返さない**。
   # 「誰が抜けたがっているか」は他の参加者に見せる情報ではない(AGENTS.md §3-2)
   def withdrawal_requests_json
-    return {} unless owner_or_admin?
+    return {} unless leader_or_admin?
 
     { withdrawal_requests: withdrawal_requests }
   end
 
-  def owner_or_admin?
+  # ApplicationController#project_leader_or_admin? と同じ判定
+  def leader_or_admin?
     return false if @current_user.nil?
 
-    @current_user.admin? || @project.owner_id == @current_user.id
+    @current_user.admin? || @project.owner_id == @current_user.id || sub_leader?
+  end
+
+  def sub_leader_json
+    user = @project.sub_leader_participation&.user
+    user && UserCardSerializer.new(user).as_json
+  end
+
+  def sub_leader?
+    @current_user.present? && @project.sub_leader_participation&.user_id == @current_user.id
   end
 
   # 読み込み済みの配列から絞るので追加SQLが飛ばない
@@ -115,10 +127,28 @@ class ProjectSerializer
   end
 
   # user は退会で nil になりうる(ON DELETE SET NULL)
+  # participation_id は役割を変える API(PATCH .../participations/:id)が指すのに要る
   def participants
     @project.active_project_participations.filter_map do |participation|
-      participation.user && UserCardSerializer.new(participation.user).as_json
+      next unless participation.user
+
+      UserCardSerializer.new(participation.user).as_json
+                        .merge(participation_id: participation.id, role: participation.role)
     end
+  end
+
+  # 画面が出すボタンを決めるのに使う。進行役は参加の行を持たないので owner で判定する
+  def current_user_role
+    return "owner" if @project.owner_id == @current_user.id
+
+    @project.active_project_participations.find { _1.user_id == @current_user.id }&.role
+  end
+
+  # 頼んでいるかは、進行役と副進行役にだけ返す(ほかの人にはキーごと返さない)
+  def owner_transfer_json
+    return {} unless @project.owner_id == @current_user.id || sub_leader?
+
+    { owner_transfer_requested: @project.owner_transfer_requested_at.present? }
   end
 
   # 読み込み済みの配列から数えるので追加SQLが飛ばない

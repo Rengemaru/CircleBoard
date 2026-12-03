@@ -97,6 +97,15 @@ RSpec.describe "プロジェクトの脱退", type: :request do
       expect(response).to have_http_status(:no_content)
     end
 
+    # 副進行役は進行役と同じ操作ができる(spec-v2.2.md §4.1。2026-12 追加)
+    it "副進行役も承認できる" do
+      sub_leader = create(:project_participation, project: project, role: :sub_leader).user
+      sign_in(sub_leader)
+      put "/api/projects/#{project.id}/withdrawals/#{participation.id}"
+
+      expect(response).to have_http_status(:no_content)
+    end
+
     # フロントでボタンを隠すのは表示の話。API側で必ず判定する
     it "owner でも管理者でもない人は 403" do
       sign_in(create(:user))
@@ -154,6 +163,15 @@ RSpec.describe "プロジェクトの脱退", type: :request do
       requests = response.parsed_body["withdrawal_requests"]
       expect(requests.map { _1["id"] }).to eq([ participation.id ])
       expect(requests.first["user"]["name"]).to eq(member.name)
+    end
+
+    it "副進行役にも申請の一覧が返る" do
+      participation.request_withdrawal!
+      sub_leader = create(:project_participation, project: project, role: :sub_leader).user
+      sign_in(sub_leader)
+      get "/api/projects/#{project.id}"
+
+      expect(response.parsed_body["withdrawal_requests"].map { _1["id"] }).to eq([ participation.id ])
     end
 
     # 誰が抜けたがっているかは、他の参加者に見せる情報ではない

@@ -1,12 +1,13 @@
 module Api
-  # owner と管理者による脱退の承認・却下(docs/api-spec.md「プロジェクトの脱退」)。
+  # 進行役・副進行役・管理者による脱退の承認・却下(docs/api-spec.md「プロジェクトの脱退」)。
   #
   # 他人の申請を捌くので、申請のIDを取る。企画の編集と同じく
-  # 「owner 本人か管理者」で判定する(ApplicationController#owner_or_admin?)。
+  # ApplicationController#project_leader_or_admin? で判定する。
+  # 副進行役は 2026-12 に足した(spec-v2.2.md §4.1)
   class ProjectWithdrawalReviewsController < ApplicationController
     before_action :require_login
     before_action :set_project
-    before_action :require_owner_or_admin
+    before_action :require_project_leader_or_admin
     before_action :set_participation
 
     # PUT /api/projects/:project_id/withdrawals/:id — 承認して抜けさせる
@@ -33,8 +34,8 @@ module Api
       render_error(:not_found, "プロジェクトが見つかりません")
     end
 
-    def require_owner_or_admin
-      return if owner_or_admin?(@project)
+    def require_project_leader_or_admin
+      return if project_leader_or_admin?(@project)
 
       render_error(:forbidden, "この企画の脱退申請を扱う権限がありません")
     end

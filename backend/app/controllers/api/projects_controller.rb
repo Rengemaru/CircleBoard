@@ -8,7 +8,7 @@ module Api
     # 部外者に見える必要がないため
     before_action :require_login
     before_action :set_project, only: [ :show, :update, :destroy ]
-    before_action :require_owner_or_admin, only: [ :update, :destroy ]
+    before_action :require_project_leader_or_admin, only: [ :update, :destroy ]
 
     def index
       # includes はN+1対策。1件ずつ関連を引きに行かせない(AGENTS.md §3-3)
@@ -126,8 +126,8 @@ module Api
       render_error(:not_found, "プロジェクトが見つかりません")
     end
 
-    def require_owner_or_admin
-      return if owner_or_admin?(@project)
+    def require_project_leader_or_admin
+      return if project_leader_or_admin?(@project)
 
       render_error(:forbidden, "この企画を編集する権限がありません")
     end
