@@ -44,14 +44,15 @@ module Api
            .limit(SPOTLIGHT_EVENTS_LIMIT)
     end
 
-    # recruiting → in_progress の順。completed は除外。
+    # 募集 → 立ち上げ → 計画 → 実行 の順。構想と完了は出さない
+    # (spec-project-phases-Claude.md §7。新しいサイネージは段階4で作る)。
     # プロジェクトに注目スコアは使わない。開催日が無く締切感が存在しないため、
     # スコアの主成分(開催間近ボーナス)が機能しない(wireframe-signage.html)
     def projects
       Project.active
-             .where(status: [ :recruiting, :in_progress ])
+             .where(phase: %i[recruiting kickoff planning executing])
              .includes(:tags, :active_project_participations)
-             .order(:status, :created_at)
+             .order(:phase, :created_at)
              .limit(PROJECTS_LIMIT)
     end
   end
