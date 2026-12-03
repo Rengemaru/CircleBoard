@@ -297,8 +297,10 @@ enum の整数（0:recruiting 1:in_progress 2:completed）がそのままこの�
 |---|---|---|---|
 | `POST` | `/api/projects/:id/withdrawal` | 参加している本人 | 脱退を申請する |
 | `DELETE` | `/api/projects/:id/withdrawal` | 申請した本人 | 申請を取り下げる |
-| `PUT` | `/api/projects/:project_id/withdrawals/:id` | owner / 管理者 | 申請を承認して抜けさせる |
-| `DELETE` | `/api/projects/:project_id/withdrawals/:id` | owner / 管理者 | 申請を却下する |
+| `PUT` | `/api/projects/:project_id/withdrawals/:id` | 進行役・副進行役 / 管理者 | 申請を承認して抜けさせる |
+| `DELETE` | `/api/projects/:project_id/withdrawals/:id` | 進行役・副進行役 / 管理者 | 申請を却下する |
+
+（2026-12：承認・却下できる人に副進行役を足した。`spec-v2.2.md` §4.1）
 
 前の2本は「自分の参加」しか指せないので `:id` を取りません（`/users/me` と同じ考え方）。
 後ろの2本は owner が他人の申請を捌くので、申請のIDを取ります。
@@ -306,8 +308,8 @@ enum の整数（0:recruiting 1:in_progress 2:completed）がそのままこの�
 - 参加していない人が申請すると **404**（参加の有無を隠す）
 - すでに申請中のものをもう一度申請すると **422**
 - owner でも管理者でもない人が承認・却下すると **403**
-- **owner 自身は脱退できません**（**422**）。抜けると持ち主のいない企画が残ります。
-  owner の付け替えは MVP 対象外（co_organizer と同じ）
+- **owner（進行役）自身は脱退できません**（**422**）。抜けると持ち主のいない企画が残ります。
+  抜けたいときは、先に副進行役へ引き継ぐ（下の「進行役の引き継ぎ」。2026-12 追加）
 
 承認は `cancelled_at` に時刻を入れるだけで、**行は消しません**。参加していた事実は残ります。
 抜けたあと同じプロジェクトに参加し直せます（部分ユニークインデックス）。
