@@ -14,20 +14,24 @@ module Api
 
     # GET /api/notifications
     def index
-      render json: { items: withdrawal_items }
+      # 脱退申請のあとに、段階1で足したプロジェクトの運営の要対応を並べる
+      # (spec-project-phases-Claude.md §6)
+      render json: { items: withdrawal_items + ProjectActionItems.new(current_user).items }
     end
 
     private
 
-    # オーナーは自分の企画の分だけ、管理者は全件(オーナー決定 2026-09-13)。
+    # 進行役・副進行役は自分の企画の分だけ、管理者は全件(オーナー決定 2026-09-13)。
     # オーナーが放置したときに気づけるのは部長だけなので、管理者には絞らない。
+    # 副進行役は承認・却下できるようになったので足した(2026-12。spec-v2.2.md §4.1)。
     #
-    # 判定の軸は ApplicationController#owner_or_admin? と同じだが、あちらは
+    # 判定の軸は ApplicationController#project_leader_or_admin? と同じだが、あちらは
     # 1件を受け取る。ここは一覧を引くので SQL 側で絞る
     def visible_projects
-      projects = Project.active
-      projects = projects.where(owner_id: current_user.id) unless current_user.admin?
-      projects
+      return Project.active if current_user.admin?
+
+      sub_leading = ProjectParticipation.active.role_sub_leader.where(user: current_user).select(:project_id)
+      Project.active.where(owner_id: current_user.id).or(Project.active.where(id: sub_leading))
     end
 
     # includes はN+1対策(AGENTS.md §3-3)。件数分の企画と申請者を引きに行かせない
