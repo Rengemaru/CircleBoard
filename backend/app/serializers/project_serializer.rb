@@ -53,7 +53,9 @@ class ProjectSerializer
     {
       id: @project.id,
       title: @project.title,
-      status: @project.status,
+      # 段階4で新しいサイネージを作るまでは、今の契約(api-spec.md §5)の status の
+      # 値で返す。募集を recruiting、立ち上げ〜実行を in_progress とする
+      status: @project.phase_recruiting? ? "recruiting" : "in_progress",
       participants_count: @project.active_project_participations.size,
       capacity: @project.capacity,
       meeting_schedule: @project.meeting_schedule,

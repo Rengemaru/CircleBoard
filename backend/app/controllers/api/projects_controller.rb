@@ -12,8 +12,9 @@ module Api
 
     def index
       # includes はN+1対策。1件ずつ関連を引きに行かせない(AGENTS.md §3-3)
-      projects = Project.active.includes(:tags, :owner, active_project_participations: :user)
-      projects = filter_by_status(projects)
+      projects = Project.active.visible_to(current_user)
+                        .includes(:tags, :owner, active_project_participations: :user)
+      projects = filter_by_phase_or_status(projects)
       projects = filter_by_tag(projects)
       projects = filter_by_title(projects)
       projects = sort_projects(projects)
@@ -67,6 +68,19 @@ module Api
 
     private
 
+    # ?phase= があればそれで絞る(カンマ区切りで複数。docs/api-spec.md §3)。
+    # 無ければ今までどおり ?status= で絞る。画面が phase に切り替わったら
+    # status の側を消す(spec-project-phases-Claude.md §10 の 11)。
+    #
+    # **status で絞るときも構想は出さない。** 構想は進行役の下書きで、
+    # 自分の下書きを見たいときは ?phase=concept で取る
+    def filter_by_phase_or_status(scope)
+      phases = params[:phase].to_s.split(",") & Project.phases.keys
+      return scope.where(phase: phases) if phases.any?
+
+      filter_by_status(scope).where.not(phase: :concept)
+    end
+
     # 既定は終了以外。進行中も一覧に出すのは、途中参加できる設計のため
     # (wireframes/wireframe-member.html 画面④)。
     # 未知の値を渡されたら既定に戻す。エラーにしないのは、URLを手で編集された
@@ -104,7 +118,7 @@ module Api
     end
 
     def set_project
-      @project = Project.active
+      @project = Project.active.visible_to(current_user)
                         .includes(:tags, :owner, active_project_participations: :user)
                         .find_by(id: params[:id])
       return if @project

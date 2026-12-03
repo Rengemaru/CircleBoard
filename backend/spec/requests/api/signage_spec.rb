@@ -143,6 +143,21 @@ RSpec.describe "GET /api/signage", type: :request do
       expect(ids).not_to include(completed.id)
     end
 
+    # 段階4で新しいサイネージを作るまでは今の契約のまま返す
+    # (spec-project-phases-Claude.md §7)
+    it "構想と完了は出さず、立ち上げ・計画は in_progress として返す" do
+      create(:project, phase: :concept)
+      create(:project, phase: :done)
+      kickoff = create(:project, phase: :kickoff)
+      planning = create(:project, phase: :planning)
+
+      get_signage
+
+      projects = response.parsed_body["projects"]
+      expect(projects.map { _1["id"] }).to contain_exactly(kickoff.id, planning.id)
+      expect(projects.map { _1["status"] }).to all(eq("in_progress"))
+    end
+
     it "最大6件までしか返さない" do
       8.times { create(:project, status: :recruiting) }
 
