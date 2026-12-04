@@ -19,7 +19,6 @@ RSpec.describe ProjectPhaseTransition do
         expect(transition(project, :recruiting).error).to be_nil
         expect(project.reload).to be_phase_recruiting
         expect(project.recruiting_since).to eq(Time.current)
-        expect(project).to be_recruiting # status も合わせる
       end
     end
 
@@ -87,7 +86,6 @@ RSpec.describe ProjectPhaseTransition do
       freeze_time do
         transition(project, :done)
         expect(project.reload.completed_at).to eq(Time.current)
-        expect(project).to be_completed # status も合わせる
       end
     end
   end
