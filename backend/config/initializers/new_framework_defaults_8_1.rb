@@ -5,3 +5,7 @@
 # 決まらないまま「最初の1件」を取ると、DB 次第で結果が変わるため。
 # 全テーブルに主キーがあり、主キーで並ぶので、このアプリでは例外にならない
 Rails.application.config.active_record.raise_on_missing_required_finder_order_columns = true
+
+# redirect_to に "users" のような相対パスを渡したら例外にする(オープンリダイレクト対策)。
+# API モードでリダイレクトを返していない(redirect_to を使っていない)ので、動きは変わらない
+Rails.application.config.action_controller.action_on_path_relative_redirect = :raise
