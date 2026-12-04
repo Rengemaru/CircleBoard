@@ -9,3 +9,10 @@ Rails.application.config.active_record.raise_on_missing_required_finder_order_co
 # redirect_to に "users" のような相対パスを渡したら例外にする(オープンリダイレクト対策)。
 # API モードでリダイレクトを返していない(redirect_to を使っていない)ので、動きは変わらない
 Rails.application.config.action_controller.action_on_path_relative_redirect = :raise
+
+# Action View の2つ。画面は React が描くので、Rails のビューはメールの
+# レイアウトしかなく(メールは送っていない)、動きは変わらない。
+# render_tracker: 部分テンプレートの依存を正規表現でなく Ruby の構文解析で調べる
+# remove_hidden_field_autocomplete: hidden の input に autocomplete="off" を付けない
+Rails.application.config.action_view.render_tracker = :ruby
+Rails.application.config.action_view.remove_hidden_field_autocomplete = true
