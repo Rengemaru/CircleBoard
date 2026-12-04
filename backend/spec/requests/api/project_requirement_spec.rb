@@ -34,14 +34,14 @@ RSpec.describe "プロジェクトの要件", type: :request do
       sign_in(owner)
       post "/api/projects/#{project.id}/requirements", params: { body: "あ" * 81 }, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     it "知らない優先度は 422（500 にしない）" do
       sign_in(owner)
       post "/api/projects/#{project.id}/requirements", params: { body: "予約できる", priority: "later" }, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
   end
 

@@ -50,7 +50,7 @@ RSpec.describe "イベントの作成・編集・論理削除", type: :request d
 
       post "/api/events", params: params, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body.keys).to eq([ "error" ])
       expect(response.parsed_body["error"].keys).to contain_exactly("code", "message")
     end

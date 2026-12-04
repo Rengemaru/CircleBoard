@@ -21,7 +21,7 @@ RSpec.describe "開催日時（API）", type: :request do
   it "過去の日時は 422 を返す" do
     create_event(10.years.ago)
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response).to have_http_status(:unprocessable_content)
     expect(Event.where(title: "開催日時の検査")).to be_empty
   end
 

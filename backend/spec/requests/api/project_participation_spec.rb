@@ -65,7 +65,7 @@ RSpec.describe "プロジェクトの参加申請と参加者一覧", type: :req
         post "/api/projects/#{project.id}/participation"
       }.not_to change(ProjectParticipation, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body.dig("error", "message")).to eq("主催者は参加表明できません")
     end
 
@@ -77,7 +77,7 @@ RSpec.describe "プロジェクトの参加申請と参加者一覧", type: :req
         post "/api/projects/#{project.id}/participation"
       }.not_to change(ProjectParticipation, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     # 同時に2回押されると、アプリ層の確認を2本とも通り抜ける。
@@ -92,7 +92,7 @@ RSpec.describe "プロジェクトの参加申請と参加者一覧", type: :req
         post "/api/projects/#{project.id}/participation"
       }.not_to change(ProjectParticipation, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     it "定員を超えると 422 を返す" do
@@ -101,7 +101,7 @@ RSpec.describe "プロジェクトの参加申請と参加者一覧", type: :req
 
       post "/api/projects/#{project.id}/participation"
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     # 段階1から、参加は募集中(追加募集を含む)だけ(spec-project-phases-Claude.md §2)
@@ -111,7 +111,7 @@ RSpec.describe "プロジェクトの参加申請と参加者一覧", type: :req
 
       post "/api/projects/#{closed.id}/participation"
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body["error"]["message"]).to include("募集していません")
     end
 

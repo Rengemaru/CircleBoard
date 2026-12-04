@@ -64,14 +64,14 @@ RSpec.describe "POST /api/admin/users", type: :request do
     it "demo では発行しない" do
       expect { issue("demo") }.not_to change(User, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     # 未知の値を enum に直接渡すと ArgumentError で 500 になっていた
     it "未知の権限は 500 ではなく 422 を返す" do
       expect { issue("superadmin") }.not_to change(User, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     it "member と admin は発行できる" do
@@ -111,7 +111,7 @@ RSpec.describe "POST /api/admin/users", type: :request do
       it "#{bad.inspect} では発行しない" do
         expect { issue(bad) }.not_to change(User, :count)
 
-        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response).to have_http_status(:unprocessable_content)
       end
     end
 
@@ -134,7 +134,7 @@ RSpec.describe "POST /api/admin/users", type: :request do
       expect { post "/api/admin/users", params: body, as: :json }
         .not_to change(User, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
   end
 
@@ -164,7 +164,7 @@ RSpec.describe "POST /api/admin/users", type: :request do
     expect { post "/api/admin/users", params: params, as: :json }
       .not_to change(User, :count)
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response).to have_http_status(:unprocessable_content)
     expect(response.parsed_body["error"].keys).to contain_exactly("code", "message")
   end
 
@@ -176,7 +176,7 @@ RSpec.describe "POST /api/admin/users", type: :request do
 
     post "/api/admin/users", params: short, as: :json
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response).to have_http_status(:unprocessable_content)
   end
 
   it "必須項目が欠けていると 422 を返す" do
@@ -186,6 +186,6 @@ RSpec.describe "POST /api/admin/users", type: :request do
 
     post "/api/admin/users", params: invalid, as: :json
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response).to have_http_status(:unprocessable_content)
   end
 end

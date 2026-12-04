@@ -125,7 +125,7 @@ RSpec.describe "ユーザー管理", type: :request do
 
       expect { delete "/api/admin/users/#{admin.id}" }.not_to change(User, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body["error"]["message"]).to include("自分自身")
     end
 

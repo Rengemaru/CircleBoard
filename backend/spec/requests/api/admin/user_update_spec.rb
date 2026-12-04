@@ -55,7 +55,7 @@ RSpec.describe "ユーザーの編集", type: :request do
         sign_in(admin)
         patch "/api/admin/users/#{admin.id}", params: { user: { role: "member" } }, as: :json
 
-        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response).to have_http_status(:unprocessable_content)
         expect(admin.reload).to be_admin
       end
 
@@ -75,7 +75,7 @@ RSpec.describe "ユーザーの編集", type: :request do
         sign_in(admin)
         patch "/api/admin/users/#{member.id}", params: { user: { role: "demo" } }, as: :json
 
-        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response).to have_http_status(:unprocessable_content)
         expect(member.reload).to be_member
       end
     end
@@ -111,7 +111,7 @@ RSpec.describe "ユーザーの編集", type: :request do
           before_year = member.enrollment_year
           patch "/api/admin/users/#{member.id}", params: { user: { grade_years: bad } }, as: :json
 
-          expect(response).to have_http_status(:unprocessable_entity)
+          expect(response).to have_http_status(:unprocessable_content)
           expect(member.reload.enrollment_year).to eq(before_year)
         end
       end
@@ -123,7 +123,7 @@ RSpec.describe "ユーザーの編集", type: :request do
         sign_in(admin)
         patch "/api/admin/users/#{graduate.id}", params: { user: { grade_years: 3 } }, as: :json
 
-        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response).to have_http_status(:unprocessable_content)
         expect(graduate.reload.graduation_year).to eq(this_year)
       end
     end
@@ -139,7 +139,7 @@ RSpec.describe "ユーザーの編集", type: :request do
       sign_in(admin)
       put "/api/admin/users/#{freshman.id}/graduation"
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(freshman.reload).not_to be_graduated
     end
 

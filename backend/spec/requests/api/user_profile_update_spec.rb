@@ -156,7 +156,7 @@ RSpec.describe "Api::Users PATCH /api/users/me", type: :request do
     it "学科が51字なら 422" do
       patch_me(department: "あ" * 51)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(me.reload.department).to eq "情報工学科"
     end
 
@@ -183,53 +183,53 @@ RSpec.describe "Api::Users PATCH /api/users/me", type: :request do
     it "呼ばれ方が21字なら 422" do
       patch_me(pronouns: "あ" * 21)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(me.reload.pronouns).to be_nil
     end
 
     it "自己紹介が501字なら 422" do
       patch_me(bio: "あ" * (User::MAX_BIO_LENGTH + 1))
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     it "スキルが6件なら 422" do
       patch_me(tag_names: %w[a b c d e f])
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(me.reload.tags).to be_empty
     end
 
     it "21文字なら 422" do
       patch_me(tag_names: [ "あ" * 21 ])
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     it "リンクが4件なら 422" do
       patch_me(links: Array.new(4) { |i| { label: "L#{i}", url: "https://example.com/#{i}" } })
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     it "リンクのラベルが21字なら 422" do
       patch_me(links: [ { label: "あ" * 21, url: "https://example.com" } ])
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     # javascript: を <a href> に置くと、他の部員がクリックしたときに動く
     it "javascript: の URL は 422" do
       patch_me(links: [ { label: "罠", url: "javascript:alert(1)" } ])
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(me.reload.user_links).to be_empty
     end
 
     it "配列でない links は 422" do
       patch_me(links: "https://example.com")
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     # permit は通らない値を黙って落とすので、配列だけ見ていると
@@ -238,7 +238,7 @@ RSpec.describe "Api::Users PATCH /api/users/me", type: :request do
       create(:user_link, user: me, label: "既存", url: "https://example.com/old")
       patch_me(links: [ "xss" ])
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(me.reload.user_links.map(&:label)).to eq [ "既存" ]
     end
 
@@ -246,7 +246,7 @@ RSpec.describe "Api::Users PATCH /api/users/me", type: :request do
       create(:user_link, user: me, label: "既存", url: "https://example.com/old")
       patch_me(links: [ [ "GitHub", "https://example.com" ] ])
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(me.reload.user_links.map(&:label)).to eq [ "既存" ]
     end
   end
@@ -260,7 +260,7 @@ RSpec.describe "Api::Users PATCH /api/users/me", type: :request do
       create(:user_link, user: me, label: "既存", url: "https://example.com/old")
       patch_me(links: [ { label: "OK", url: "https://example.com/new" }, { label: "NG", url: "javascript:alert(1)" } ])
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(me.reload.user_links.map(&:label)).to eq [ "既存" ]
     end
 
@@ -268,7 +268,7 @@ RSpec.describe "Api::Users PATCH /api/users/me", type: :request do
       create(:user_link, user: me, label: "既存", url: "https://example.com/old")
       patch_me(bio: "あ" * (User::MAX_BIO_LENGTH + 1), links: [])
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(me.reload.user_links.map(&:label)).to eq [ "既存" ]
     end
 
@@ -277,7 +277,7 @@ RSpec.describe "Api::Users PATCH /api/users/me", type: :request do
       me.tags = [ tag ]
       patch_me(bio: "あ" * (User::MAX_BIO_LENGTH + 1), tag_names: [])
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(me.reload.tags).to contain_exactly(tag)
     end
   end

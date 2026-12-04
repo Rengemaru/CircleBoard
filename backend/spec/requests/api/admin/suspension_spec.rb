@@ -46,7 +46,7 @@ RSpec.describe "アカウント停止", type: :request do
 
       put "/api/admin/users/#{admin.id}/suspension"
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(admin.reload).not_to be_suspended
     end
 

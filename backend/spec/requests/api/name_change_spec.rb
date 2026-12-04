@@ -22,14 +22,14 @@ RSpec.describe "氏名の変更", type: :request do
     it "空にはできない" do
       patch "/api/users/me", params: { name: "" }, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(user.reload.name).to eq("旧姓 花子")
     end
 
     it "上限を超えると 422" do
       patch "/api/users/me", params: { name: "あ" * (User::MAX_NAME_LENGTH + 1) }, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(user.reload.name).to eq("旧姓 花子")
     end
 
@@ -72,7 +72,7 @@ RSpec.describe "氏名の変更", type: :request do
       sign_in(admin)
       patch "/api/admin/users/#{user.id}", params: { user: { name: "" } }, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(user.reload.name).to eq("旧姓 花子")
     end
 

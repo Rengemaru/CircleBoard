@@ -108,7 +108,7 @@ RSpec.describe "Api::Admin::Tags", type: :request do
 
       patch "/api/admin/tags/#{tag.id}", params: { tag: { name: "LT" } }, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(tag.reload.name).to eq("Web開発")
     end
 
@@ -126,7 +126,7 @@ RSpec.describe "Api::Admin::Tags", type: :request do
 
       patch "/api/admin/tags/#{tag.id}", params: { tag: { name: "あ" * 21 } }, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     it "存在しないIDは 404" do
@@ -154,7 +154,7 @@ RSpec.describe "Api::Admin::Tags", type: :request do
 
       expect { delete "/api/admin/tags/#{tag.id}" }.not_to change(Tag, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     it "プロフィールに付いていても止める" do
@@ -163,7 +163,7 @@ RSpec.describe "Api::Admin::Tags", type: :request do
 
       delete "/api/admin/tags/#{tag.id}"
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     it "存在しないIDは 404" do

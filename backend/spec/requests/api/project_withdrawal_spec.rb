@@ -47,7 +47,7 @@ RSpec.describe "プロジェクトの脱退", type: :request do
       sign_in(owner)
       post "/api/projects/#{project.id}/withdrawal"
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     it "二重に申請すると 422" do
@@ -55,7 +55,7 @@ RSpec.describe "プロジェクトの脱退", type: :request do
       participation.request_withdrawal!
       post "/api/projects/#{project.id}/withdrawal"
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
   end
 
@@ -73,7 +73,7 @@ RSpec.describe "プロジェクトの脱退", type: :request do
       sign_in(member)
       delete "/api/projects/#{project.id}/withdrawal"
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
   end
 
