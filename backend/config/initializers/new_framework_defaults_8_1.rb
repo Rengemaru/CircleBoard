@@ -21,3 +21,11 @@ Rails.application.config.action_view.remove_hidden_field_autocomplete = true
 # モックでメソッドを定義し直すことが多く、YJIT で速くならないため。
 # 本番は 7.2 の既定のまま有効
 Rails.application.config.yjit = !Rails.env.local?
+
+# 残りの2つは、JSON のレスポンスのバイト列が変わるので、オーナーの判断を待っている
+# (AGENTS.md §3-1、#340)。今は < > & と U+2028/U+2029 を < などにエスケープしている。
+# 8.1 で escape_json_responses = true と明示するのは非推奨(8.2 で効かなくなる)なので、
+# load_defaults を 8.1 にするときは、エスケープしない方に合わせることになる。
+#
+# Rails.application.config.action_controller.escape_json_responses = false
+# Rails.application.config.active_support.escape_js_separators_in_json = false
