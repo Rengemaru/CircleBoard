@@ -23,6 +23,11 @@ module App
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 7.2
 
+    # to_time でタイムゾーンを丸ごと残す(Rails 8.0 の既定)。8.1 ではこの振る舞いだけに
+    # なり、指定しないと 8.0 で起動のたびに非推奨が出る。load_defaults は 7.2 のまま
+    # 段階的に上げるので、これだけ先に決める(rails-upgrade-plan-Claude.md Phase 3、#338)
+    config.active_support.to_time_preserves_timezone = :zone
+
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
