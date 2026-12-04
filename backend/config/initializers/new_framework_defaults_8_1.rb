@@ -16,3 +16,8 @@ Rails.application.config.action_controller.action_on_path_relative_redirect = :r
 # remove_hidden_field_autocomplete: hidden の input に autocomplete="off" を付けない
 Rails.application.config.action_view.render_tracker = :ruby
 Rails.application.config.action_view.remove_hidden_field_autocomplete = true
+
+# YJIT(Ruby の JIT)を本番だけで使う。開発・テストはコードの読み直しや
+# モックでメソッドを定義し直すことが多く、YJIT で速くならないため。
+# 本番は 7.2 の既定のまま有効
+Rails.application.config.yjit = !Rails.env.local?
