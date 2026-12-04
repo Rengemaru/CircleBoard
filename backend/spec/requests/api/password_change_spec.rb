@@ -36,7 +36,7 @@ RSpec.describe "パスワード", type: :request do
       patch "/api/users/me/password",
             params: { current_password: "wrongpassword", password: "newpassword1" }, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body["error"]["message"]).to include("現在のパスワード")
       expect(user.reload.authenticate("oldpassword1")).to be_truthy
     end
@@ -45,7 +45,7 @@ RSpec.describe "パスワード", type: :request do
       sign_in(user, password: "oldpassword1")
       patch "/api/users/me/password", params: { password: "newpassword1" }, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     # 8文字以上の検証は既存の User バリデーションがそのまま効く
@@ -54,7 +54,7 @@ RSpec.describe "パスワード", type: :request do
       patch "/api/users/me/password",
             params: { current_password: "oldpassword1", password: "short" }, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body["error"]["message"]).to include("8文字以上")
       expect(user.reload.authenticate("oldpassword1")).to be_truthy
     end
@@ -67,7 +67,7 @@ RSpec.describe "パスワード", type: :request do
         patch "/api/users/me/password",
               params: { current_password: "oldpassword1", password: blank }, as: :json
 
-        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response).to have_http_status(:unprocessable_content)
         expect(user.reload.authenticate("oldpassword1")).to be_truthy
       end
     end
@@ -76,7 +76,7 @@ RSpec.describe "パスワード", type: :request do
       sign_in(user, password: "oldpassword1")
       patch "/api/users/me/password", params: { current_password: "oldpassword1" }, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(user.reload.authenticate("oldpassword1")).to be_truthy
     end
 
@@ -122,7 +122,7 @@ RSpec.describe "パスワード", type: :request do
       sign_in(admin)
       put "/api/admin/users/#{user.id}/password", params: { password: "short" }, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(user.reload.authenticate("oldpassword1")).to be_truthy
     end
 
@@ -133,7 +133,7 @@ RSpec.describe "パスワード", type: :request do
         sign_in(admin)
         put "/api/admin/users/#{user.id}/password", params: { password: blank }, as: :json
 
-        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response).to have_http_status(:unprocessable_content)
         expect(user.reload.authenticate("oldpassword1")).to be_truthy
       end
     end
@@ -142,7 +142,7 @@ RSpec.describe "パスワード", type: :request do
       sign_in(admin)
       put "/api/admin/users/#{user.id}/password", params: {}, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(user.reload.authenticate("oldpassword1")).to be_truthy
     end
 
@@ -191,7 +191,7 @@ RSpec.describe "パスワード", type: :request do
       patch "/api/users/me/password",
             params: { current_password: "oldpassword1", password: "short" }, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(issued.reload.password_changed_at).to be_nil
     end
 
@@ -217,7 +217,7 @@ RSpec.describe "パスワード", type: :request do
       sign_in(admin, password: "adminpassword1")
       put "/api/admin/users/#{user.id}/password", params: { password: "short" }, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(user.reload.password_changed_at).to be_within(1.second).of(changed_at)
     end
   end

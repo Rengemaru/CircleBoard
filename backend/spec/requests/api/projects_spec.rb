@@ -84,7 +84,7 @@ RSpec.describe "Api::Projects", type: :request do
 
       post "/api/projects", params: { project: { title: "", description: "d" } }, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body.keys).to eq([ "error" ])
     end
   end
@@ -106,7 +106,7 @@ RSpec.describe "Api::Projects", type: :request do
 
       patch "/api/projects/#{project.id}", params: { project: { title: "" } }, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body["error"]["code"]).to eq("unprocessable_entity")
       expect(project.reload.title).not_to eq("")
     end

@@ -115,7 +115,7 @@ RSpec.describe "Api::Admin::SignageTokens", type: :request do
 
       post "/api/admin/signage_tokens", params: { signage_token: { name: "" } }, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
   end
 

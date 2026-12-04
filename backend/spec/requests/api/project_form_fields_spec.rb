@@ -28,7 +28,7 @@ RSpec.describe "プロジェクトのフォームの列", type: :request do
     sign_in(owner)
     patch_project(task_location: "github")
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response).to have_http_status(:unprocessable_content)
     expect(project.reload.task_location).to be_nil
   end
 
@@ -36,7 +36,7 @@ RSpec.describe "プロジェクトのフォームの列", type: :request do
     sign_in(owner)
     patch_project(task_location: "notion")
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response).to have_http_status(:unprocessable_content)
   end
 
   it "未入力の列は null で返る" do

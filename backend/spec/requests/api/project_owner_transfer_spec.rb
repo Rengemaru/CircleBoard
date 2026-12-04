@@ -21,7 +21,7 @@ RSpec.describe "/api/projects/:project_id/owner_transfer", type: :request do
       sign_in(owner)
       post path
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     # 本人どうしの合意で行う。管理者も代わりに頼めない(spec-v2.2.md §4.1)
@@ -63,7 +63,7 @@ RSpec.describe "/api/projects/:project_id/owner_transfer", type: :request do
       sign_in(sub_leader.user)
       put path
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     # 引き継いだあとは、普通の脱退の申請ができる(spec-project-phases-Claude.md §3.1)

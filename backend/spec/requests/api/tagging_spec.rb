@@ -75,7 +75,7 @@ RSpec.describe "企画へのタグ付け", type: :request do
         post "/api/events", params: { event: base_params.merge(tag_names: %w[a b c d e f]) }, as: :json
       }.not_to change(Event, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body["error"].keys).to contain_exactly("code", "message")
     end
 
@@ -88,20 +88,20 @@ RSpec.describe "企画へのタグ付け", type: :request do
     it "21文字を送ると 422 を返す" do
       post "/api/events", params: { event: base_params.merge(tag_names: [ "あ" * 21 ]) }, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     # 配列以外や文字列でない値を渡されても 500 にせず 422 で弾く
     it "tag_names が配列でない場合は 422 を返す" do
       post "/api/events", params: { event: base_params.merge(tag_names: { "0" => "Web開発" }) }, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     it "tag_names に文字列でない値が混ざると 422 を返す" do
       post "/api/events", params: { event: base_params.merge(tag_names: [ "Web開発", 12 ]) }, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     # 空文字だけを送られたときに空のタグを作らない
@@ -133,7 +133,7 @@ RSpec.describe "企画へのタグ付け", type: :request do
         patch "/api/events/#{event.id}",
               params: { event: { title: "", tag_names: [ "LT" ] } }, as: :json
 
-        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response).to have_http_status(:unprocessable_content)
         expect(event.reload.tags).to eq([ web ])
       end
     end
@@ -164,7 +164,7 @@ RSpec.describe "企画へのタグ付け", type: :request do
            params: { project: { title: "開発チーム", description: "d", tag_names: %w[a b c d e f] } },
            as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
   end
 end

@@ -57,7 +57,7 @@ RSpec.describe "参加者の役割を変える", type: :request do
     sign_in(owner)
     patch_role(member, "sub_leader")
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response).to have_http_status(:unprocessable_content)
     expect(member.reload).to be_role_member
   end
 
@@ -82,7 +82,7 @@ RSpec.describe "参加者の役割を変える", type: :request do
     sign_in(owner)
     patch_role(member, "helper")
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response).to have_http_status(:unprocessable_content)
   end
 
   it "別のプロジェクトの参加は 404" do

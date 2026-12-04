@@ -44,14 +44,10 @@ Rails.application.configure do
   # Unlike controllers, the mailer instance doesn't have any context about the
   # incoming request so you'll need to provide the :host parameter yourself.
 
-  # Print deprecation notices to the stderr.
-  config.active_support.deprecation = :stderr
-
-  # Raise exceptions for disallowed deprecations.
-  config.active_support.disallowed_deprecation = :raise
-
-  # Tell Active Support which deprecation messages to disallow.
-  config.active_support.disallowed_deprecation_warnings = []
+  # Rails の非推奨は、テストで例外にして落とす。stderr に出すだけだと
+  # 808件の出力に埋もれて気づかないまま次のメジャーで壊れるため
+  # (docs/operations/rails-upgrade-plan-Claude.md Phase 2、#337)
+  config.active_support.deprecation = :raise
 
   # Raises error for missing translations.
   # config.i18n.raise_on_missing_translations = true

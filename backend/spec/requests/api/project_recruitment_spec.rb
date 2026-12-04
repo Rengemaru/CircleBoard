@@ -33,7 +33,7 @@ RSpec.describe "/api/projects/:project_id/recruitment", type: :request do
 
       post "/api/projects/#{project.id}/recruitment"
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     it "メンバーは 403" do
@@ -64,7 +64,7 @@ RSpec.describe "/api/projects/:project_id/recruitment", type: :request do
 
       delete "/api/projects/#{project.id}/recruitment"
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
   end
 

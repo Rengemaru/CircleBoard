@@ -22,7 +22,7 @@ RSpec.describe "定員の範囲（API）", type: :request do
   it "int4 を超える定員は 500 ではなく 422 を返す" do
     post "/api/events", params: event_params(2_147_483_648), as: :json
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response).to have_http_status(:unprocessable_content)
     expect(Event.where(title: "定員の検査")).to be_empty
   end
 
@@ -30,7 +30,7 @@ RSpec.describe "定員の範囲（API）", type: :request do
   it "負の定員は 422 を返す" do
     post "/api/events", params: event_params(-5), as: :json
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response).to have_http_status(:unprocessable_content)
   end
 
   it "1〜1000 は作成できる" do
@@ -52,6 +52,6 @@ RSpec.describe "定員の範囲（API）", type: :request do
          params: { project: { title: "定員の検査", description: "説明", capacity: 2_147_483_648 } },
          as: :json
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response).to have_http_status(:unprocessable_content)
   end
 end

@@ -30,7 +30,7 @@ RSpec.describe "イベントの参加表明・キャンセル", type: :request d
         post "/api/events/#{event.id}/participation"
       }.not_to change { event.event_participations.active.count }
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     # 同時に2回押されると、アプリ層の確認を2本とも通り抜ける。
@@ -45,7 +45,7 @@ RSpec.describe "イベントの参加表明・キャンセル", type: :request d
         post "/api/events/#{event.id}/participation"
       }.not_to change { event.event_participations.active.count }
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     # 定員チェックはフロントのボタン非表示だけでなくAPI側でも必ず行う。
@@ -58,7 +58,7 @@ RSpec.describe "イベントの参加表明・キャンセル", type: :request d
         post "/api/events/#{event.id}/participation"
       }.not_to change(EventParticipation, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body.dig("error", "message")).to eq("主催者は参加表明できません")
     end
 
@@ -71,7 +71,7 @@ RSpec.describe "イベントの参加表明・キャンセル", type: :request d
         post "/api/events/#{event.id}/participation"
       }.not_to change(EventParticipation, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body.dig("error", "message")).to eq("終了したイベントには参加できません")
     end
 
@@ -103,7 +103,7 @@ RSpec.describe "イベントの参加表明・キャンセル", type: :request d
 
         post "/api/events/#{event.id}/participation"
 
-        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response).to have_http_status(:unprocessable_content)
         expect(response.parsed_body["error"].keys).to contain_exactly("code", "message")
       end
 

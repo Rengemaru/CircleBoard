@@ -47,7 +47,7 @@ RSpec.describe "PUT /api/projects/:project_id/phase", type: :request do
     sign_in(owner)
     put_phase("done")
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response).to have_http_status(:unprocessable_content)
     expect(response.parsed_body["error"]["code"]).to eq("unprocessable_entity")
     expect(response.parsed_body["error"]["missing"]).to eq([ "retrospective" ])
   end
@@ -56,7 +56,7 @@ RSpec.describe "PUT /api/projects/:project_id/phase", type: :request do
     sign_in(owner)
     put_phase("recruiting")
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response).to have_http_status(:unprocessable_content)
   end
 
   it "ほかの人の構想は 404" do
