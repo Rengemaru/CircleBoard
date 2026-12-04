@@ -97,21 +97,24 @@ hackathon, lt, kyopro, welcome = events
 puts "events: #{Event.count}"
 
 puts "== projects =="
+# フェーズと、募集に出すときに要る項目(spec-project-phases-Claude.md §1)。
+# 構想(下書き)は、画面から作って確かめる
+ready = { goal: "部内で使うものを作る", ends_on: Date.current + 120, weekly_hours: 3, contact_method: "Discord" }
 [
   {
-    title: "Webアプリ開発チーム", status: :recruiting, capacity: 6, owner: hanako,
+    title: "Webアプリ開発チーム", phase: :recruiting, capacity: 6, owner: hanako,
     activity_schedule: "毎週土曜", meeting_schedule: "毎週水曜 19:00〜",
     tags: [ "Web開発" ], description: "部内で使うツールを作っています。"
   },
   {
-    title: "自作ゲーム制作", status: :recruiting, capacity: 4, owner: taro,
+    title: "自作ゲーム制作", phase: :recruiting, capacity: 4, owner: taro,
     activity_schedule: "隔週日曜", meeting_schedule: "毎週金曜 18:00〜",
     tags: [ "ゲーム制作" ], description: "Unityで2Dアクションを作ります。"
   },
   {
-    title: "機械学習輪読会", status: :in_progress, capacity: nil, owner: ichiro,
+    title: "機械学習輪読会", phase: :executing, capacity: nil, owner: ichiro,
     activity_schedule: "毎週火曜", meeting_schedule: "毎週火曜 20:00〜",
-    tags: [ "機械学習" ], description: "進行中。途中参加も歓迎。"
+    tags: [ "機械学習" ], description: "実行中です。"
   }
 ].each do |attrs|
   project = Project.find_or_create_by!(title: attrs[:title]) do |p|
@@ -119,7 +122,10 @@ puts "== projects =="
     p.activity_schedule = attrs[:activity_schedule]
     p.meeting_schedule = attrs[:meeting_schedule]
     p.capacity = attrs[:capacity]
-    p.status = attrs[:status]
+    p.phase = attrs[:phase]
+    # 募集中なら募集の30日をここから数える
+    p.recruiting_since = Time.current if attrs[:phase] == :recruiting
+    p.assign_attributes(ready)
     p.owner = attrs[:owner]
   end
   project.tags = attrs[:tags].map { |name| tags[name] }

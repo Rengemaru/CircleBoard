@@ -11,13 +11,6 @@
 class ProjectPhaseTransition
   PHASES = Project.phases.keys.freeze
 
-  # status の列を消すまでは、今の画面と API が読む status も合わせる
-  # (spec-project-phases-Claude.md §10 の 11 で一緒に消す)
-  STATUS_FOR_PHASE = {
-    "concept" => "recruiting", "recruiting" => "recruiting", "kickoff" => "in_progress",
-    "planning" => "in_progress", "executing" => "in_progress", "done" => "completed"
-  }.freeze
-
   attr_reader :missing, :error
 
   def initialize(project, to:)
@@ -39,7 +32,6 @@ class ProjectPhaseTransition
     @project.transaction do
       apply_side_effects
       @project.phase = @to
-      @project.status = STATUS_FOR_PHASE.fetch(@to)
       @project.save!
     end
     true

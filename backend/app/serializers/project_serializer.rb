@@ -34,8 +34,7 @@ class ProjectSerializer
       completed_at: @project.completed_at&.iso8601,
       # 脱退した人は外す(2026-09-12 追加。仕様書 §2.6)
       participants_count: @project.active_project_participations.size,
-      status: @project.status,
-      # 2026-12 追加(docs/api-spec.md §3)。status はフロントが phase に切り替わったら消す
+      # 2026-12 に status から置き換えた(docs/api-spec.md §3)
       phase: @project.phase,
       # 今のフェーズを出るのに足りない項目。画面の「次にやること」に使う
       missing: @project.missing_to_advance,

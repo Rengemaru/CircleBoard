@@ -1,8 +1,7 @@
 class Project < ApplicationRecord
-  enum :status, { recruiting: 0, in_progress: 1, completed: 2 }
   # 6つのフェーズ(spec-v2.2.md §2.3、docs/features/spec-project-phases-Claude.md §1)。
-  # status と同じく recruiting? を作ると名前がぶつかるので、prefix を付けて
-  # phase_recruiting? のように呼ぶ
+  # phase_recruiting? のように prefix を付けて呼ぶ。募集中かどうか(recruitment_open?)と
+  # 「募集フェーズにいるか」を読み違えないため
   enum :phase,
        { concept: 0, recruiting: 1, kickoff: 2, planning: 3, executing: 4, done: 5 },
        prefix: true
@@ -11,8 +10,6 @@ class Project < ApplicationRecord
   # validate: true で、知らない値を 500 ではなく 422 にする
   enum :task_location, { circleboard: 0, github: 1 }, prefix: :tasks_on, validate: { allow_nil: true }
   enum :visibility, { active: 0, trashed: 1 }
-  # 🟡 DBだけ。UIとロジックは作らない
-  enum :recurrence_type, { one_time: 0, recurring: 1 }, prefix: true
 
   belongs_to :owner, class_name: "User", optional: true
 
@@ -50,7 +47,7 @@ class Project < ApplicationRecord
   # 募集を始め直せるフェーズ。構想は下書きで、完了は終わっている
   RECRUITABLE_PHASES = %w[recruiting kickoff planning executing].freeze
 
-  # status の enum が recruiting? を持っているので、名前を分ける
+  # 「募集フェーズにいるか」(phase_recruiting?)とは別。追加募集も含む
   def recruitment_open?
     recruiting_since.present? && recruiting_since > RECRUITMENT_EXPIRES_AFTER.ago
   end
@@ -80,7 +77,7 @@ class Project < ApplicationRecord
     (missing_from_earlier_phases + current).uniq
   end
 
-  # フェーズを大まかな状態にまとめる。status の列を消したあとも、管理画面と
+  # フェーズを大まかな状態にまとめる。status の列は消したが、管理画面と
   # サイネージ(段階4まで)は「構想・募集中・進行中・終了」の粒度で見せる。
   # 立ち上げ〜実行をまとめるのは、どれも「メンバーが決まって動いている」状態のため
   COARSE_STATUS = {
@@ -148,22 +145,7 @@ class Project < ApplicationRecord
               allow_blank: true
             }
 
-  # **status から phase を決める。フロントが phase に切り替わるまでの間だけ。**
-  # 今の画面と API はまだ status を書くので、phase が取り残されないようにする。
-  # status の列を消す PR(spec-project-phases-Claude.md §10 の 11)で一緒に消す
-  #
-  # **phase を直接入れたときは合わせない。** フェーズを動かす API や構想として作るときは
-  # phase が正で、status から決め直すと上書きしてしまう。phase の初期値(0:構想)と
-  # 同じ値を入れたときは「変わった」と判定されないので、代入されたかどうかを自分で覚える
   before_validation { self.description = "" if description.nil? }
-  before_validation :sync_phase_with_status,
-                    if: -> { !@phase_assigned && (new_record? || will_save_change_to_status?) }
-  after_save { @phase_assigned = false }
-
-  def phase=(value)
-    @phase_assigned = true
-    super
-  end
 
   # 定員の範囲(2026-09-12 の監査で追加。オーナー承認済み)。
   #
@@ -240,15 +222,5 @@ class Project < ApplicationRecord
     missing << "task_location" if task_location.nil?
     missing << "requirements" if requirements.none? { !_1.shelved? }
     missing
-  end
-
-  # 移行のマイグレーションと同じ対応(recruiting → 募集、in_progress → 実行、
-  # completed → 完了)。募集に入るときは、募集の30日をここから数える
-  PHASE_FOR_STATUS = { "recruiting" => :recruiting, "in_progress" => :executing, "completed" => :done }.freeze
-
-  # phase= を通すと「直接入れた」扱いになるので、属性を直接書く
-  def sync_phase_with_status
-    self[:phase] = PHASE_FOR_STATUS.fetch(status)
-    self.recruiting_since = phase_recruiting? ? (recruiting_since || Time.current) : nil
   end
 end

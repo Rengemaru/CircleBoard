@@ -15,7 +15,7 @@ module Api
       # includes はN+1対策。1件ずつ関連を引きに行かせない(AGENTS.md §3-3)
       projects = Project.active.visible_to(current_user)
                         .includes(:tags, :owner, :requirements, active_project_participations: :user)
-      projects = filter_by_phase_or_status(projects)
+      projects = filter_by_phase(projects)
       projects = filter_by_tag(projects)
       projects = filter_by_title(projects)
       projects = sort_projects(projects)
@@ -32,9 +32,8 @@ module Api
       tags = resolve_tag_names(tag_names_param, category: :project_event)
       return render_error(:unprocessable_entity, "タグの指定が正しくありません") if tags.nil?
 
-      # 作成は必ず構想(下書き)で作る(docs/api-spec.md §3)。フェーズは PUT /phase で動かすので、
-      # ここでは status も受け取らない
-      project = current_user.owned_projects.new(project_params.except(:status))
+      # 作成は必ず構想(下書き)で作る(docs/api-spec.md §3)。フェーズは PUT /phase で動かす
+      project = current_user.owned_projects.new(project_params)
       project.phase = :concept
       project.tags = tags
 
@@ -72,28 +71,17 @@ module Api
 
     private
 
-    # ?phase= があればそれで絞る(カンマ区切りで複数。docs/api-spec.md §3)。
-    # 無ければ今までどおり ?status= で絞る。画面が phase に切り替わったら
-    # status の側を消す(spec-project-phases-Claude.md §10 の 11)。
-    #
-    # **status で絞るときも構想は出さない。** 構想は進行役の下書きで、
-    # 自分の下書きを見たいときは ?phase=concept で取る
-    def filter_by_phase_or_status(scope)
+    # ?phase= で絞る(カンマ区切りで複数。docs/api-spec.md §3)。
+    # 既定は募集〜実行。構想は進行役の下書きなので出さず、自分の下書きを見たいときは
+    # ?phase=concept で取る(他人の構想は visible_to が外す)。完了は「過去の企画」に
+    # あたるので出さない(AGENTS.md §10)。
+    # 未知の値は既定に戻す。エラーにしないのは、URLを手で編集されただけで
+    # 画面が壊れるのを避けるため(イベント側と同じ扱い)
+    DEFAULT_PHASES = %w[recruiting kickoff planning executing].freeze
+
+    def filter_by_phase(scope)
       phases = params[:phase].to_s.split(",") & Project.phases.keys
-      return scope.where(phase: phases) if phases.any?
-
-      filter_by_status(scope).where.not(phase: :concept)
-    end
-
-    # 既定は終了以外。進行中も一覧に出すのは、途中参加できる設計のため
-    # (wireframes/wireframe-member.html 画面④)。
-    # 未知の値を渡されたら既定に戻す。エラーにしないのは、URLを手で編集された
-    # だけで画面が壊れるのを避けるため(イベント側と同じ扱い)
-    def filter_by_status(scope)
-      status = params[:status]
-      return scope.where.not(status: :completed) unless Project.statuses.key?(status)
-
-      scope.where(status: status)
+      scope.where(phase: phases.any? ? phases : DEFAULT_PHASES)
     end
 
     # 絞り込みは ?tag_ids= で行い、URLで共有できる状態にする
@@ -113,12 +101,11 @@ module Api
     end
 
 
-    # 募集中 → 進行中 の順(画面④)。enum の整数(0:recruiting 1:in_progress
-    # 2:completed)がそのままこの順序なので、status で並べるだけでよい。
+    # フェーズの番号順(募集 → 立ち上げ → 計画 → 実行)。enum の整数がそのままこの順序。
     # イベントと違い注目スコアは使わない。プロジェクトには開催日が無く、
     # 締切感が存在しないため(wireframe-signage.html)
     def sort_projects(scope)
-      scope.order(status: :asc, id: :asc)
+      scope.order(phase: :asc, id: :asc)
     end
 
     def set_project
@@ -144,8 +131,7 @@ module Api
       render_error(:forbidden, "この企画を編集する権限がありません")
     end
 
-    # status を許可しているのは、募集中 → 進行中 → 完了 の遷移が
-    # 編集以外に手段が無いため(docs/api-spec.md §3 は3値と定めている)。
+    # フェーズは PUT /phase で動かすので、ここでは受け取らない。
     # タグは名前で受け取る。まだ存在しないタグはIDを持てないため
     # (docs/spec-tags.md §3.7)。owner_id は許可しない
     def tag_names_param
@@ -154,7 +140,7 @@ module Api
 
     def project_params
       params.require(:project).permit(
-        :title, :description, :activity_schedule, :meeting_schedule, :capacity, :status,
+        :title, :description, :activity_schedule, :meeting_schedule, :capacity,
         # フェーズのフォームの列(2026-12 追加。docs/api-spec.md §3)
         :goal, :ends_on, :weekly_hours, :contact_method, :recruiting_roles,
         :task_location, :retrospective, :deliverable_url

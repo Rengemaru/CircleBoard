@@ -285,16 +285,14 @@ AND だとタグを足すほど結果が減り、0件になりやすい。
 | クエリ | 既定 | 意味 |
 |---|---|---|
 | `phase` | **募集〜実行（1〜4）** | `concept` / `recruiting` / `kickoff` / `planning` / `executing` / `done`。カンマ区切りで複数。未知の値は既定に戻す **2026-12 追加** |
-| `status` | **終了以外** | `recruiting` / `in_progress` / `completed`。未知の値は既定に戻す。**`phase` に切り替えたら消す** |
 | `tag_ids` | なし | タグで絞り込み。カンマ区切りで複数指定でき、**複数のときは OR**（`GET /api/events` と同じ） |
 | `q` | なし | 企画名の部分一致（`GET /api/events` と同じ。同じ concern を共有している） |
 
-並び順は **募集中 → 進行中**（`wireframes/wireframe-member.html` 画面④）。
-enum の整数（0:recruiting 1:in_progress 2:completed）がそのままこの順序なので、
-`status` で並べるだけでよい。
+並び順は **フェーズの番号順**（募集 → 立ち上げ → 計画 → 実行）。
 
-**進行中も既定で返す。** 途中参加できる設計のため。終了は返さない
+**既定は募集〜実行。** 構想は下書きなので出さず、完了は返さない
 （「過去の企画」セクションは MVP 対象外。`AGENTS.md` §10）。
+（2026-12：`?status=` をなくし、`?phase=` だけにした）
 
 イベントと違い注目スコアは使わない。プロジェクトには開催日が無く、
 締切感が存在しないため（`wireframe-signage.html`）。
@@ -355,7 +353,7 @@ enum の整数（0:recruiting 1:in_progress 2:completed）がそのままこの�
   "meeting_schedule": "毎週水曜 19:00〜",
   "capacity": 6,
   "participants_count": 2,
-  "status": "recruiting",
+  "phase": "recruiting",
   "owner": { "id": 4, "name": "佐藤花子" },
   "tags": [{ "id": 1, "name": "Web開発" }],
   "participants": [{ "id": 1, "name": "山田太郎" }],
@@ -379,11 +377,11 @@ enum の整数（0:recruiting 1:in_progress 2:completed）がそのままこの�
 | `current_user_role` | `owner` / `sub_leader` / `core` / `member` / `null` |
 | `owner_transfer_requested` | 引き継ぎを頼んでいるか。**進行役と副進行役だけ**に返す（ほかの人にはキーごと返さない） |
 
-`status` のキーは、フロントが `phase` に切り替わったら消す。
+（2026-12：`status` のキーはなくした。サイネージ（§5）と管理画面（§6）だけは、フェーズを大まかにまとめた `status` を返す）
 
 ### `POST /api/projects` / `PATCH /api/projects/:id` / `DELETE /api/projects/:id`
 
-イベントと同じ形。`status` は `recruiting` / `in_progress` / `completed` の3値。
+イベントと同じ形。
 
 **2026-12 から：** `POST` は**構想（`phase: concept`）で作る**。必須は `title` だけ。`phase` は受け付けない（下の `PUT /phase` で動かす）。
 `PATCH` で直せるのは `title` / `goal` / `description` / `ends_on` / `weekly_hours` / `contact_method` / `meeting_schedule` / `activity_schedule` / `recruiting_roles` / `capacity` / `task_location` / `retrospective` / `deliverable_url` / タグ。
@@ -391,9 +389,9 @@ enum の整数（0:recruiting 1:in_progress 2:completed）がそのままこの�
 
 ### `POST /api/projects/:id/participation` — 参加申請 🔒メンバー
 
-→ 201。MVPでは即時承認（`status: approved`、`approved_at` は現在時刻）。
+→ 201。すぐに参加になる（承認制は作らない）。
 
-**2026-12 から：** 承認の列（`status`・`approved_at`）はなくなる。**募集中でないプロジェクトには 422**（「募集していません」）。
+**2026-12 から：****募集中でないプロジェクトには 422**（「募集していません」）。
 定員に達したら、その参加で募集を閉じる。
 
 ### フェーズと運営の操作（2026-12 追加）
