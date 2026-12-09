@@ -5,7 +5,6 @@
 部室のディスプレイに「次に何があるか」を常時映し、部員は同じデータを
 スマホやPCから見て参加を表明できる。
 
-**公開URL: https://cb.fukupro.club** （ConoHa VPS / Docker Compose / Caddy）
 
 - 仕様の正: [`docs/design/spec-v2.2.md`](docs/design/spec-v2.2.md)
 - API仕様: [`docs/design/api-spec.md`](docs/design/api-spec.md)
