@@ -14,28 +14,24 @@ if Rails.env.test?
 end
 
 puts "== users =="
-admin = User.find_or_create_by!(email: "admin@example.ac.jp") do |u|
-  u.name = "部長 管理"
-  u.role = :admin
-  u.password = "password123"
-  u.enrollment_year = 2024
-  u.graduation_year = 2028
-end
-
-members = [
-  { email: "taro@example.ac.jp",   name: "山田太郎",  enrollment_year: 2026, graduation_year: 2030 },
-  { email: "hanako@example.ac.jp", name: "佐藤花子",  enrollment_year: 2025, graduation_year: 2029 },
-  { email: "ichiro@example.ac.jp", name: "鈴木一郎",  enrollment_year: 2024, graduation_year: 2028 }
+admin, taro, hanako, ichiro = [
+  { email: "admin@example.ac.jp",  name: "部長 管理", role: :admin,  enrollment_year: 2024, graduation_year: 2028 },
+  { email: "taro@example.ac.jp",   name: "山田太郎",  role: :member, enrollment_year: 2026, graduation_year: 2030 },
+  { email: "hanako@example.ac.jp", name: "佐藤花子",  role: :member, enrollment_year: 2025, graduation_year: 2029 },
+  { email: "ichiro@example.ac.jp", name: "鈴木一郎",  role: :member, enrollment_year: 2024, graduation_year: 2028 }
 ].map do |attrs|
-  User.find_or_create_by!(email: attrs[:email]) do |u|
+  user = User.find_or_create_by!(email: attrs[:email]) do |u|
     u.name = attrs[:name]
-    u.role = :member
-    u.password = "password123"
     u.enrollment_year = attrs[:enrollment_year]
     u.graduation_year = attrs[:graduation_year]
   end
+  # 2回目以降も、ログインできる状態に戻す。画面からパスワードや権限を変えたり
+  # 停止したりして動作確認すると、そのアカウントで二度と入れなくなる
+  # (実際に admin のパスワードが変わっていて、管理画面を確かめられなかった)。
+  # イベントの開催日時と同じく「もう一度 db:seed を流せば直る」状態にしておく
+  user.update!(role: attrs[:role], password: "password123", suspended_at: nil)
+  user
 end
-taro, hanako, ichiro = members
 puts "users: #{User.count}"
 
 puts "== tags =="
