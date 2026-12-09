@@ -1,35 +1,126 @@
 # CircleBoard
 
-大学サークルの部室サイネージ兼企画掲示板。
+[![CI](https://github.com/Rengemaru/CircleBoard/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Rengemaru/CircleBoard/actions/workflows/ci.yml)
 
-部室のディスプレイに「次に何があるか」を常時映し、部員は同じデータを
-スマホやPCから見て参加を表明できる。
+大学サークルの**部室サイネージ兼企画掲示板**です。
+部室前のディスプレイに「次に何があるか」を常時映し、部員は同じデータを
+スマホやPCから見て参加を表明できます。
 
 **公開URL: https://cb.fukupro.club** （ConoHa VPS / Docker Compose / Caddy）
 
-- 仕様の正: [`docs/design/spec-v2.2.md`](docs/design/spec-v2.2.md)
-- API仕様: [`docs/design/api-spec.md`](docs/design/api-spec.md)
-- ER図: [`docs/design/er.md`](docs/design/er.md)
-- 作業手順: [`docs/workflow/instructions.md`](docs/workflow/instructions.md)
-- 開発規約: [`AGENTS.md`](AGENTS.md)
-- 運用手順: [`docs/operations/runbook.md`](docs/operations/runbook.md)
-- 画面構造: [`wireframes/`](wireframes/)
-
-## この実装で説明できること
-
-| 論点 | どこを見るか |
+| | |
 |---|---|
-| **注目スコアの設計** — なぜ参加者数の絶対値を使わないか | `backend/app/models/event.rb`、`docs/design/spec-v2.2.md` §3 |
-| **認可をAPIレスポンスで行う** — フロントで隠さない | `backend/app/serializers/event_serializer.rb` |
-| **運用ルールをDB制約で表現する** — ピン留めは全体で1件 | `docs/design/er.md`、`backend/db/migrate/*_create_events.rb` |
-| **N+1を作らない** — includes とスコープ付き関連 | `backend/app/models/event.rb` の `active_event_participations` |
-| **トークン認証の運用設計** — 漏れた端末だけ止められる | `backend/app/controllers/api/signages_controller.rb` |
+| 開発形態 | 個人開発（企画・要件定義・設計・実装・インフラ・運用まで1人） |
+| 期間 | 2026年8月〜（継続中） |
+| 規模（2026年12月時点） | マージ済みPR 250本超 / RSpec 751 examples / マイグレーション 22本 |
+
+## なぜ作ったか
+
+サークルの連絡は Discord で流していましたが、**読んでいる部員は一部だけ**でした。
+告知に反応するのはいつも同じ数人で、残りの人に直接聞くと「知らなかった」と返ってきます。
+
+そこで、**全員が必ず前を通る部室にディスプレイを置き、そこに企画を映す**ことにしました。
+調べに行かなくても目に入る場所に出せば、届く範囲が変わります。
+
+もう1つの課題はプロジェクトの運営です。サークルは分野ごとの固定の「班」で
+活動していましたが、人が減った班から止まっていきました。そこで活動の単位を、
+目的ごとに集まって成果物を作る**プロジェクト**に移しています。
+ところが、進め方のノウハウが無いと、部室に来ない人に渡したタスクが止まり、チームが崩れます。
+CircleBoard のプロジェクト機能は、**初めて進行役をやる人を「次はこれを決める」と案内する**ためのものです。
+
+## 何ができるか
+
+| 機能 | 内容 |
+|---|---|
+| **サイネージ** | 部室ディスプレイ用の全画面ビュー。注目のイベントと動いているプロジェクトを、スマホで開けるQRコード付きで映す。60秒ごとに自動更新、端末ごとのトークンで認証 |
+| **イベント** | LT会や新歓など単発の企画。**ログインしなくても見られる**。参加表明、定員、チラシ画像（1枚） |
+| **注目スコア** | 「開催の近さ × 直近3日の勢い」でイベントの並びを毎日決める。管理者は1件だけ先頭にピン留めできる |
+| **プロジェクト** | 継続して成果物を作る企画。**部員だけが見られる**。構想 → 募集 → 立ち上げ → 計画 → 実行 → 完了 の6フェーズで、次に進むのに足りないものを画面に出す |
+| **進行役の引き継ぎ** | 副進行役を置き、進行役が就活などで抜けても付け替えて続けられる |
+| **マイページ** | プロフィールの表示・編集、自分が作った企画・参加している企画の一覧 |
+| **管理画面** | 利用状況、ユーザーの発行・停止・卒業、投稿の管理、ピン留め、サイネージ端末、タグ |
+
+## 技術スタック
+
+| レイヤー | 技術 |
+|---|---|
+| バックエンド | Ruby 3.4 / Rails 8.1（APIモード。JSONのみ返す） |
+| フロントエンド | React 19 / TypeScript（strict）/ Vite / React Router / Tailwind CSS / smarthr-ui |
+| DB | PostgreSQL 16 |
+| テスト・Lint | RSpec + FactoryBot / Vitest / RuboCop（rails-omakase）/ ESLint + Prettier |
+| インフラ | ConoHa VPS 2GB（Ubuntu 24.04）/ Docker Compose / Caddy（HTTPS自動更新） |
+| CI/CD | GitHub Actions → ghcr.io → VPS に自動デプロイ |
+
+**入れなかったものも決めています。** Next.js、GraphQL、Redis、Terraform などは、
+部室サイネージとサークルの規模に対して過剰なので外しました。理由は
+[`docs/design/spec-v2.2.md`](docs/design/spec-v2.2.md) §0 に判断の履歴として残しています。
+
+```mermaid
+flowchart LR
+  subgraph 利用者
+    PC[部員のスマホ・PC]
+    SG[部室ディスプレイ<br>?token= で認証]
+  end
+  subgraph VPS[ConoHa VPS 2GB]
+    CD[Caddy<br>HTTPS・静的配信]
+    API[Rails API]
+    DB[(PostgreSQL)]
+    CR[cron<br>毎朝7時にスコア更新]
+  end
+  PC --> CD
+  SG --> CD
+  CD -->|/api| API --> DB
+  CR --> API
+  GH[GitHub Actions<br>ビルド・テスト] -->|イメージ| REG[ghcr.io] -->|main マージで自動デプロイ| VPS
+```
+
+## 設計で工夫したこと
+
+| 論点 | 判断 | どこを見るか |
+|---|---|---|
+| **注目スコア** | 参加者数の**絶対値は使わない**。人気の企画がさらに有利になるだけで、参加を増やすというサイネージの目的に効かないため。係数は「締切感が主、勢いが従」になるよう決めた（近さ 0〜210点、勢い 0〜50点） | [`event.rb`](backend/app/models/event.rb)、[仕様書 §3](docs/design/spec-v2.2.md) |
+| **スコアと表示条件で鮮度を分ける** | スコアは cron で1日1回だけ計算する（60秒ごとに叩かれるサイネージで毎回 COUNT を走らせない）。一方「載せる/外す」はリクエストのたびに判定し、終わったイベントが深夜まで残らないようにした | [仕様書 §3.5.1](docs/design/spec-v2.2.md) |
+| **認可はAPIレスポンスで行う** | 未ログインのときは企画者名と参加者一覧を**JSONからキーごと落とす**。フロントで隠すと `curl` で見えてしまうため。一覧と詳細で同じシリアライザを使い、片方だけ漏れる事故を防ぐ | [`event_serializer.rb`](backend/app/serializers/event_serializer.rb) |
+| **運用ルールをDB制約で守る** | ピン留めは全体で1件だけ。アプリの条件分岐ではなく**部分ユニークインデックス**で保証し、同時に押されても2件にならない | [`er.md`](docs/design/er.md)、[`schema.rb`](backend/db/schema.rb) |
+| **サイネージのトークンは端末ごと** | 漏れたときに**その端末だけ止められる**。無効にしても行は消さず、いつどの端末を止めたかを追える | [`signages_controller.rb`](backend/app/controllers/api/signages_controller.rb) |
+| **VPSでビルドしない** | 2GBのVPSで `docker build` するとメモリ不足で落ちる。ビルドは Actions に寄せ、コミットSHAのタグを切り戻し先にする。デプロイ前に `pg_dump` を取る | [`deploy.yml`](.github/workflows/deploy.yml)、[運用手順](docs/operations/runbook.md) |
+| **カラムを今足すか後で足すか** | 「後から足すと既存の全行に値を入れ直す必要があるか」で決める。必要なら今（`role` など）、不要なら必要になってから（`suspended_at` など） | [仕様書 §0.3](docs/design/spec-v2.2.md) |
+
+## 開発の進め方
+
+- **仕様書を先に書き、仕様書を正とする。** テーブル定義・計算式・権限表は確定させてから実装し、
+  実装中に矛盾が出たら直さずに止めて判断する（[`AGENTS.md`](AGENTS.md) §3-1）
+- **PRは非テストコード300行まで。** レビューできる大きさに保つため、超えたら CI が落とす
+  （[`pipeline-line-gate.yml`](.github/workflows/pipeline-line-gate.yml)）。テストは別枠で上限なし
+- **CI**：PRごとに RSpec・RuboCop・ESLint・型チェック・Vitest を実行
+- **ブランチ**：`feat/*` → `develop` に溜め、`develop` → `main` で本番に出す
+- **AIとの分担**：実装には Claude Code を使い、守らせる規約を [`AGENTS.md`](AGENTS.md) に書いています。
+  Issue にラベルを付けると「計画 → 実装 → 正確性・セキュリティの並列レビュー → 修正 → PR」まで進む
+  パイプラインも組みました（[`docs/workflow/pipeline.md`](docs/workflow/pipeline.md)）。
+  レビューや行数上限の仕組みはAIに変更させず、マージの判断は人間が行います
+- **要件の決め方**：大きな機能は Claude・GPT・Gemini に案と反論を出させ、決定事項を自分で選んで
+  文書に残しています（[`docs/features/`](docs/features/)）
+
+## ドキュメント
+
+| | |
+|---|---|
+| 仕様書（正） | [`docs/design/spec-v2.2.md`](docs/design/spec-v2.2.md) |
+| API仕様 / ER図 | [`docs/design/api-spec.md`](docs/design/api-spec.md) / [`docs/design/er.md`](docs/design/er.md) |
+| 機能別の仕様・決定事項 | [`docs/features/`](docs/features/) |
+| 開発規約 | [`AGENTS.md`](AGENTS.md) |
+| 運用手順（デプロイ・バックアップ・障害時） | [`docs/operations/runbook.md`](docs/operations/runbook.md) |
+| 画面構造 | [`wireframes/`](wireframes/) |
+
+---
+
+# 開発者向け
 
 ## 構成
 
 | ディレクトリ | 中身 | ポート |
 |---|---|---|
-| `backend/` | Rails 7 (APIモード) | 3000 |
+| `backend/` | Rails 8.1 (APIモード) | 3000 |
 | `frontend/` | React + Vite + TypeScript | 5173 |
 | — | PostgreSQL 16 | （ホストに公開しない） |
 
@@ -96,8 +187,10 @@ Docker のバインドマウント越しではホスト側のファイル変更�
 | `/events` `/events/:id` | イベント一覧・詳細 | ゲスト可（表示内容が変わる） |
 | `/projects` `/projects/:id` | プロジェクト一覧・詳細 | **要ログイン** |
 | `/create` | 企画作成 | 要ログイン |
+| `/events/:id/edit` `/projects/:id/edit` | 企画の編集 | 要ログイン（イベントは作成者、プロジェクトは進行役・副進行役。管理者はどちらも） |
+| `/me` `/me/edit` `/users/:id` | マイページ・プロフィール編集・他の部員のプロフィール | 要ログイン |
 | `/login` `/legal` | ログイン・利用規約 | ゲスト可 |
-| `/admin` `/admin/users` `/admin/posts` `/admin/pin` `/admin/signage` `/admin/tags` | 管理画面 | **admin のみ** |
+| `/admin` `/admin/users` `/admin/users/new` `/admin/posts` `/admin/pin` `/admin/signage` `/admin/tags` | 管理画面 | **admin のみ** |
 | `/password-change` | 初期パスワードのままの人を止める | 要ログイン |
 | `/signage?token=…` | 部室ディスプレイ用の全画面ビュー | トークン |
 
